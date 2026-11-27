@@ -1,0 +1,331 @@
+"""Environment & Trajectory abstractions for Async Agentic RL on Tinker.
+
+Supports both single-turn verifiable environments (e.g. competition math) and
+multi-turn tool-use agentic environments with token-exact trajectory tracking
+so every sampled token retains its exact rollout logprob and sequence_id
+(required for PPO/GSPO/CISPO/StableReinforce).
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+import tinker
+from tml_renderers import chat
+from tml_renderers.renderers import Inkling2
+from tml_renderers.tinker import token_spans_to_tinker_model_input
+
+from math_grader import extract_answer, grade_answer
+
+
+@dataclass
+class Segment:
+    """One contiguous span of tokens in a trajectory (either prompt/obs or model-sampled)."""
+
+    kind: str  # "prompt" | "sampled"
+    tokens: list[int]
+    logprobs: list[float] | None = None
+    aux_token_ids: list[list[int]] | None = None  # shape [len(tokens), K] for RSC/SC
+    aux_logprobs: list[list[float]] | None = None  # shape [len(tokens), K] for RSC/SC
+    sequence_id: str | None = None
+    offset: int = 0  # offset within the underlying sequence's prompt or sampled tokens
+
+
+@dataclass
+class Trajectory:
+    """A completed single- or multi-turn episode ready for advantage & Datum construction."""
+
+    task_id: str
+    policy_version: int
+    segments: list[Segment]
+    reward: float
+    is_correct: bool
+    num_turns: int
+    total_sampled_tokens: int
+    truncated: bool
+    extracted_answer: str | None = None
+    gold_answer: str | None = None
+    info: dict[str, Any] = field(default_factory=dict)
+
+
+class AgentEnv(Protocol):
+    """Protocol for single-turn or multi-turn environments."""
+
+    def initial_messages(self, task: dict[str, Any]) -> list[dict[str, str]]: ...
+
+    def step(
+        self, task: dict[str, Any], decoded_turn: str, turn_idx: int
+    ) -> tuple[list[dict[str, str]] | None, float, bool, dict[str, Any]]:
+        """Process one model turn.
+
+        Returns:
+            (next_messages_or_None, reward, done, info)
+        """
+        ...
+
+
+class MathSingleTurnEnv:
+    """Single-turn competition math environment with verifiable binary reward."""
+
+    def __init__(
+        self,
+        instruction: str = "Solve the following math problem step by step. Put your final answer inside \\boxed{}.",
+        length_penalty_coef: float = 0.0,
+        max_tokens: int = 2048,
+    ) -> None:
+        self.instruction = instruction
+        self.length_penalty_coef = length_penalty_coef
+        self.max_tokens = max_tokens
+
+    def initial_messages(self, task: dict[str, Any]) -> list[dict[str, str]]:
+        return [{"role": "user", "content": f"{task['problem']}\n\n{self.instruction}"}]
+
+    def step(
+        self, task: dict[str, Any], decoded_turn: str, turn_idx: int
+    ) -> tuple[list[dict[str, str]] | None, float, bool, dict[str, Any]]:
+        pred = extract_answer(decoded_turn)
+        gold = task["answer"]
+        ok = grade_answer(pred, gold)
+        reward = 1.0 if ok else 0.0
+        return None, reward, True, {"pred": pred, "gold": str(gold), "is_correct": ok}
+
+
+async def run_episode(
+    sampler: tinker.SamplingClient,
+    policy_version: int,
+    renderer: Inkling2,
+    env: AgentEnv,
+    task: dict[str, Any],
+    task_id: str,
+    max_tokens: int = 2048,
+    temperature: float = 1.0,
+    effort: float | None = 0.25,
+    max_turns: int = 1,
+    topk_sample_logprobs: int = 0,
+) -> Trajectory:
+    """Execute one single- or multi-turn episode against a Tinker SamplingClient."""
+    history = env.initial_messages(task)
+    ml = chat.MessageList.from_openai_chat_dicts(history)
+    if effort is not None:
+        prompt_spans, _ = renderer.render_for_completion_with_effort(ml, effort)
+    else:
+        prompt_spans, _ = renderer.render_for_completion(ml)
+
+    prompt_mi = token_spans_to_tinker_model_input(prompt_spans)
+    prompt_tokens: list[int] = []
+    for chunk in prompt_mi.chunks:
+        prompt_tokens.extend(int(t) for t in chunk.tokens)
+
+    segments: list[Segment] = []
+    total_sampled = 0
+    truncated = False
+    final_reward = 0.0
+    final_info: dict[str, Any] = {}
+    num_turns = 0
+
+    params = tinker.SamplingParams(
+        max_tokens=max_tokens,
+        temperature=temperature,
+        stop=renderer.stop(),
+    )
+
+    for turn_idx in range(max_turns):
+        num_turns += 1
+        res = await sampler.sample(
+            prompt=prompt_mi,
+            num_samples=1,
+            sampling_params=params,
+            topk_sample_logprobs=topk_sample_logprobs,
+        )
+        seq = res.sequences[0]
+        seq_id = getattr(seq, "sequence_id", None)
+        sampled_tokens = [int(t) for t in seq.tokens]
+        sampled_logprobs = [float(lp) for lp in (seq.logprobs or [0.0] * len(sampled_tokens))]
+        tk = getattr(seq, "topk_logprobs_np", None)
+        aux_ids = tk.token_ids.tolist() if tk is not None else None
+        aux_lps = tk.logprobs.tolist() if tk is not None else None
+
+        if turn_idx == 0:
+            segments.append(
+                Segment(
+                    kind="prompt",
+                    tokens=prompt_tokens,
+                    sequence_id=seq_id,
+                    offset=0,
+                )
+            )
+        segments.append(
+            Segment(
+                kind="sampled",
+                tokens=sampled_tokens,
+                logprobs=sampled_logprobs,
+                aux_token_ids=aux_ids,
+                aux_logprobs=aux_lps,
+                sequence_id=seq_id,
+                offset=0,
+            )
+        )
+        total_sampled += len(sampled_tokens)
+        if "length" in str(seq.stop_reason):
+            truncated = True
+
+        decoded = renderer.tokenizer.decode(sampled_tokens)
+        if hasattr(env, "step_async"):
+            next_msgs, reward, done, info = await env.step_async(task, decoded, turn_idx)
+        else:
+            next_msgs, reward, done, info = env.step(task, decoded, turn_idx)
+        final_reward = reward
+        final_info = info
+
+        if done or not next_msgs or turn_idx + 1 >= max_turns:
+            break
+
+        # Multi-turn token-exact bridging via Inkling2 renderer
+        next_ml = chat.MessageList.from_openai_chat_dicts(next_msgs)
+        full_prefix_spans = prompt_spans + [
+            chat.TokenSpan(chat.EncodedTextTokenSpan(sampled_tokens))
+        ]
+        bridged_full, delta_spans, _ = renderer.bridge_to_next_turn(
+            full_prefix_spans,
+            chat.MessageList.from_openai_chat_dicts(history),
+            next_ml,
+        )
+        delta_mi = token_spans_to_tinker_model_input(delta_spans)
+        delta_tokens: list[int] = []
+        for chunk in delta_mi.chunks:
+            delta_tokens.extend(int(t) for t in chunk.tokens)
+        segments.append(
+            Segment(
+                kind="prompt",
+                tokens=delta_tokens,
+                sequence_id=seq_id,
+                offset=len(prompt_tokens),
+            )
+        )
+        prompt_spans = bridged_full
+        prompt_mi = token_spans_to_tinker_model_input(prompt_spans)
+        history = history + [{"role": "assistant", "content": decoded}] + next_msgs
+
+    return Trajectory(
+        task_id=task_id,
+        policy_version=policy_version,
+        segments=segments,
+        reward=final_reward,
+        is_correct=bool(final_info.get("is_correct", False)),
+        num_turns=num_turns,
+        total_sampled_tokens=total_sampled,
+        truncated=truncated,
+        extracted_answer=final_info.get("pred"),
+        gold_answer=final_info.get("gold"),
+        info=final_info,
+    )
+
+
+async def sample_group(
+    sampler: tinker.SamplingClient,
+    policy_version: int,
+    renderer: Inkling2,
+    env: AgentEnv,
+    task: dict[str, Any],
+    task_id: str,
+    group_size: int = 8,
+    max_tokens: int = 2048,
+    temperature: float = 1.0,
+    effort: float | None = 0.25,
+    max_turns: int = 1,
+    topk_sample_logprobs: int = 0,
+) -> list[Trajectory]:
+    """Sample a group of G trajectories for one task.
+
+    For single-turn tasks (max_turns=1), uses a single batched `sample(num_samples=G)`
+    call for optimal KV-cache sharing on the Tinker server!
+    """
+    if max_turns > 1:
+        return list(
+            await asyncio.gather(
+                *[
+                    run_episode(
+                        sampler=sampler,
+                        policy_version=policy_version,
+                        renderer=renderer,
+                        env=env,
+                        task=task,
+                        task_id=task_id,
+                        max_tokens=max_tokens,
+                        temperature=temperature,
+                        effort=effort,
+                        max_turns=max_turns,
+                        topk_sample_logprobs=topk_sample_logprobs,
+                    )
+                    for _ in range(group_size)
+                ]
+            )
+        )
+
+    history = env.initial_messages(task)
+    ml = chat.MessageList.from_openai_chat_dicts(history)
+    if effort is not None:
+        prompt_spans, _ = renderer.render_for_completion_with_effort(ml, effort)
+    else:
+        prompt_spans, _ = renderer.render_for_completion(ml)
+
+    prompt_mi = token_spans_to_tinker_model_input(prompt_spans)
+    prompt_tokens: list[int] = []
+    for chunk in prompt_mi.chunks:
+        prompt_tokens.extend(int(t) for t in chunk.tokens)
+
+    res = await sampler.sample(
+        prompt=prompt_mi,
+        num_samples=group_size,
+        sampling_params=tinker.SamplingParams(
+            max_tokens=max_tokens,
+            temperature=temperature,
+            stop=renderer.stop(),
+        ),
+        topk_sample_logprobs=topk_sample_logprobs,
+    )
+
+    trajectories: list[Trajectory] = []
+    for seq in res.sequences:
+        seq_id = getattr(seq, "sequence_id", None)
+        sampled_tokens = [int(t) for t in seq.tokens]
+        sampled_logprobs = [float(lp) for lp in (seq.logprobs or [0.0] * len(sampled_tokens))]
+        if not sampled_tokens:
+            continue
+        tk = getattr(seq, "topk_logprobs_np", None)
+        aux_ids = tk.token_ids.tolist() if tk is not None else None
+        aux_lps = tk.logprobs.tolist() if tk is not None else None
+
+        decoded = renderer.tokenizer.decode(sampled_tokens)
+        _, reward, _, info = env.step(task, decoded, 0)
+        truncated = "length" in str(seq.stop_reason)
+
+        trajectories.append(
+            Trajectory(
+                task_id=task_id,
+                policy_version=policy_version,
+                segments=[
+                    Segment(kind="prompt", tokens=prompt_tokens, sequence_id=seq_id, offset=0),
+                    Segment(
+                        kind="sampled",
+                        tokens=sampled_tokens,
+                        logprobs=sampled_logprobs,
+                        aux_token_ids=aux_ids,
+                        aux_logprobs=aux_lps,
+                        sequence_id=seq_id,
+                        offset=0,
+                    ),
+                ],
+                reward=reward,
+                is_correct=bool(info.get("is_correct", False)),
+                num_turns=1,
+                total_sampled_tokens=len(sampled_tokens),
+                truncated=truncated,
+                extracted_answer=info.get("pred"),
+                gold_answer=info.get("gold"),
+                info=info,
+            )
+        )
+    return trajectories

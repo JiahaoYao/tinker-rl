@@ -1,0 +1,44 @@
+{
+  "run_name": "stable_reinforce_s60_g8_tok4096",
+  "algo": "stable_reinforce",
+  "console_url": "https://tinker.thinkingmachines.ai/training_runs/eb3c678d-3354-5435-b34b-af7aa7c66bbc:train:0",
+  "checkpoint": "SaveWeightsResponse(path='tinker://eb3c678d-3354-5435-b34b-af7aa7c66bbc:train:0/weights/stable_reinforce_s60_g8_tok4096_final', type='save_weights')",
+  "args": {
+    "run_name": "stable_reinforce_s60_g8_tok4096",
+    "base_model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "algo": "stable_reinforce",
+    "env": "math",
+    "max_turns": 4,
+    "train_dir": "/home/jimmy/Documents/Github/tinker-math-rl/data/train",
+    "train_datasets": [
+      "aime",
+      "amc"
+    ],
+    "min_difficulty": null,
+    "eval_dir": "/home/jimmy/Documents/Github/tinker-math-rl/data/test",
+    "eval_benchmarks": [
+      "amc23",
+      "aime24",
+      "aime25"
+    ],
+    "eval_limit": 30,
+    "eval_max_tokens": 4096,
+    "eval_concurrency": 15,
+    "eval_every": 15,
+    "out_dir": "/home/jimmy/Documents/Github/tinker-math-rl/results/runs",
+    "steps": 60,
+    "groups_per_step": 8,
+    "group_size": 8,
+    "max_tokens": 4096,
+    "temperature": 1.0,
+    "effort": 0.25,
+    "lr": 5e-05,
+    "rank": 32,
+    "kl_coeff": null,
+    "no_std_norm": false,
+    "num_workers": 12,
+    "sync_every": 1,
+    "max_staleness": 2,
+    "seed": 42
+  }
+}

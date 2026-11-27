@@ -1,0 +1,72 @@
+{
+  "tag": "baseline_eff025_tok2048",
+  "base_model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "model_path": null,
+  "summaries": [
+    {
+      "benchmark": "gsm8k",
+      "n": 30,
+      "num_samples": 1,
+      "max_tokens": 2048,
+      "temperature": 0.0,
+      "effort": 0.25,
+      "mean_acc": 1.0,
+      "pass_at_k": 1.0,
+      "avg_tokens": 302.6,
+      "truncated_rate": 0.0,
+      "wall_time_s": 9.8
+    },
+    {
+      "benchmark": "math",
+      "n": 30,
+      "num_samples": 1,
+      "max_tokens": 2048,
+      "temperature": 0.0,
+      "effort": 0.25,
+      "mean_acc": 0.9,
+      "pass_at_k": 0.9,
+      "avg_tokens": 777.4,
+      "truncated_rate": 0.1,
+      "wall_time_s": 21.9
+    },
+    {
+      "benchmark": "amc23",
+      "n": 30,
+      "num_samples": 1,
+      "max_tokens": 2048,
+      "temperature": 0.0,
+      "effort": 0.25,
+      "mean_acc": 0.7,
+      "pass_at_k": 0.7,
+      "avg_tokens": 1285.7,
+      "truncated_rate": 0.3333,
+      "wall_time_s": 28.9
+    },
+    {
+      "benchmark": "aime24",
+      "n": 30,
+      "num_samples": 1,
+      "max_tokens": 2048,
+      "temperature": 0.0,
+      "effort": 0.25,
+      "mean_acc": 0.4,
+      "pass_at_k": 0.4,
+      "avg_tokens": 1735.3,
+      "truncated_rate": 0.6,
+      "wall_time_s": 36.7
+    },
+    {
+      "benchmark": "aime25",
+      "n": 30,
+      "num_samples": 1,
+      "max_tokens": 2048,
+      "temperature": 0.0,
+      "effort": 0.25,
+      "mean_acc": 0.3333,
+      "pass_at_k": 0.3333,
+      "avg_tokens": 1781.0,
+      "truncated_rate": 0.6333,
+      "wall_time_s": 37.7
+    }
+  ]
+}

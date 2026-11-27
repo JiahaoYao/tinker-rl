@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Secrets & local env
+.env
+.env.*
+*.secrets
+
+# Large downloaded datasets & W&B local cache
+data/
+wandb/
+checkpoints/
+
+# Large per-problem raw eval dumps (keep summaries, train_metrics.jsonl, run_summary.json, dashboard.html)
+results/baseline_*_gsm8k.json
+results/baseline_*_math.json
+results/baseline_*_amc23.json
+results/baseline_*_aime24.json
+results/baseline_*_aime25.json
+results/runs/*/eval_step*.json
