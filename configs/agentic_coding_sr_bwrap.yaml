@@ -1,0 +1,39 @@
+# Multi-Turn Agentic Coding RL (StableReinforce + bwrap test-feedback loop, 3 turns)
+run_name: agentic_coding_sr_s60_bwrap_3turns
+algo: stable_reinforce
+env: agentic_coding
+max_turns: 3
+train_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/code/train
+train_datasets:
+  - codeforces
+  - leetcode
+online_curriculum: true
+eval_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/code/test
+eval_benchmarks:
+  - leetcode
+  - codeforces
+eval_limit: 30
+eval_max_tokens: 2048
+eval_concurrency: 10
+eval_every: 15
+
+steps: 60
+groups_per_step: 6
+group_size: 8
+max_tokens: 2048
+temperature: 1.0
+effort: 0.25
+
+optimizer: adam
+lr: 5.0e-5
+lr_schedule: cosine
+warmup_steps: 6
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+rank: 32
+
+num_workers: 10
+sync_every: 1
+max_staleness: 3
+seed: 42
+wandb_project: tinker-math-rl

@@ -1,0 +1,40 @@
+# Stage 2 Post-SFT Hard-Curriculum StableReinforce RL (8K context, 100 steps)
+# Launch with:
+#   python src/async_trainer.py --config configs/sft_to_rl_sr_8k.yaml --resume-from <best_sft_checkpoint>
+run_name: sft_to_rl_sr_s100_tok8192
+algo: stable_reinforce
+env: math
+train_datasets:
+  - deepscaler
+  - aime
+min_difficulty: 4.0
+online_curriculum: true
+eval_benchmarks:
+  - amc23
+  - aime24
+  - aime25
+  - aime26
+eval_limit: 30
+eval_max_tokens: 8192
+eval_every: 25
+
+steps: 100
+groups_per_step: 8
+group_size: 8
+max_tokens: 8192
+temperature: 1.0
+effort: 0.25
+
+optimizer: adam
+lr: 5.0e-5
+lr_schedule: cosine
+warmup_steps: 8
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+rank: 32
+
+num_workers: 12
+sync_every: 1
+max_staleness: 3
+seed: 42
+wandb_project: tinker-math-rl

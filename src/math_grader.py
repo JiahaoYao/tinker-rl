@@ -197,11 +197,26 @@ def grade_answer(given_answer: Optional[str], ground_truth: object) -> bool:
     if given_answer is None or ground_truth is None:
         return False
 
+    # Support list-valued ground truths (e.g. Minerva & OlympiadBench store answers as ['10\n'])
+    if isinstance(ground_truth, (list, tuple)):
+        return any(grade_answer(given_answer, item) for item in ground_truth)
+
     gold = str(ground_truth).strip()
+    if gold.startswith("[") and gold.endswith("]"):
+        try:
+            import ast
+
+            parsed_list = ast.literal_eval(gold)
+            if isinstance(parsed_list, (list, tuple)) and parsed_list:
+                return any(grade_answer(given_answer, item) for item in parsed_list)
+        except Exception:
+            pass
     if "\\boxed" in gold:
         extracted_gold = remove_boxed(last_boxed_only_string(gold))
         if extracted_gold is not None:
             gold = extracted_gold.strip()
+    if gold.startswith("$") and gold.endswith("$") and len(gold) > 2:
+        gold = gold[1:-1].strip()
 
     given = str(given_answer).strip()
     if not given:

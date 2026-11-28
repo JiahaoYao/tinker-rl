@@ -1,0 +1,39 @@
+# Multi-Turn Agentic Python Sandbox RL (bwrap isolated interpreter, 4 turns)
+run_name: agentic_sr_s80_bwrap_4turns
+algo: stable_reinforce
+env: agentic_python
+max_turns: 4
+train_datasets:
+  - deepscaler
+  - aime
+min_difficulty: 4.0
+online_curriculum: true
+eval_benchmarks:
+  - amc23
+  - aime24
+  - aime25
+  - aime26
+eval_limit: 30
+eval_max_tokens: 2048
+eval_every: 20
+
+steps: 80
+groups_per_step: 6
+group_size: 8
+max_tokens: 2048
+temperature: 1.0
+effort: 0.25
+
+optimizer: adam
+lr: 5.0e-5
+lr_schedule: cosine
+warmup_steps: 8
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+rank: 32
+
+num_workers: 10
+sync_every: 1
+max_staleness: 3
+seed: 42
+wandb_project: tinker-math-rl

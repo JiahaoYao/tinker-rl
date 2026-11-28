@@ -1,0 +1,41 @@
+# Frontier Hard-Curriculum RSC + TIS with Cosine LR Decay (arXiv:2611.21791)
+run_name: frontier_rsc_tis_cosine_s120_tok8192
+algo: rsc_tis
+env: math
+train_datasets:
+  - deepscaler
+  - aime
+min_difficulty: 4.0
+online_curriculum: true
+eval_benchmarks:
+  - amc23
+  - aime24
+  - aime25
+  - aime26
+eval_limit: 30
+eval_max_tokens: 8192
+eval_every: 20
+
+steps: 120
+groups_per_step: 8
+group_size: 8
+max_tokens: 8192
+temperature: 1.0
+effort: 0.25
+
+optimizer: adam
+lr: 5.0e-5
+lr_schedule: cosine
+warmup_steps: 10
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+rank: 32
+kl_coeff: 0.08
+tis_cap: 2.0
+topk_aux: 4
+
+num_workers: 12
+sync_every: 1
+max_staleness: 3
+seed: 42
+wandb_project: tinker-math-rl

@@ -102,7 +102,11 @@ Evaluated at `effort=0.25`, greedy `temp=0.0`, `n=30` held-out problems per benc
 
 ### Key Conclusions
 1. **Score Centering + TIS + Behavior KL works — and can be reproduced cleanly in open code**: Our custom `Custom StableReinforce` (`78.9%`) and `RSC + TIS` (`80.0%` peak at step 45) matched or came within 1 problem of Tinker's proprietary `StableReinforce` (`80.0%`), and all three beat `GSPO` (`75.6%`) under async off-policy lag.
-2. **Forward KL vs. Reverse KL trade-off**: Forward KL (`StableReinforce` & `Custom SR`) was the most monotonically stable through step 60 and compressed reasoning length most aggressively (`-14%` to `-26%` tokens); Reverse KL (`RSC + TIS`) hit the single highest AIME25 score (`70.0%`) earlier at step 45.
-3. **RLVR unlocks both higher accuracy and shorter reasoning**: At a `4096`-token budget, `StableReinforce` beat the `8192`-token base model on AIME24 (`90.0%` vs `80.0%`) while using less than half the tokens (`1,730` vs `3,580`).
-4. **Zero-cost, single-process async RL**: Using Tinker's free `Inkling-2-Mini` endpoint + `asyncio` + `topk_sample_logprobs` + `forward_backward_custom` + `bwrap` sandboxing gives a complete, reusable async agentic RL stack with `$0.00` compute cost.
+2. **Phase 2 Frontier Results (Full Report: [`results/final_report.md`](results/final_report.md))**:
+   - **Math (`frontier_sr_s150_hard_tok8192_best_s125`)**: 6-benchmark macro avg jumped **`59.1% → 74.0%` (+14.9%)** with **-34% fewer tokens** — **AIME24 `93.3%` (`96.7% maj@4`)**, **AIME26 (unseen) `90.0%`**, **OlympiadBench `8% → 48%` (+40%, 6×!)**.
+   - **Gentle KL-Anchored SFT $\rightarrow$ RL**: Fixing effort-header mismatch, `\boxed{}` normalization, gentle `lr=1.5e-5`, and adding a Base-Policy KL Trust-Region Anchor (`β=0.05`) flipped naive SFT's `5%` crash into **`77.5%`**, and Stage-2 RL lifted it to **`96.0%` AMC23 / `80.0%` AIME25 & AIME26**.
+   - **Multi-Turn Agentic Python Math (`bwrap`, `2K`/turn)**: Hit **`96.7%` AMC23** and **`86.7%` AIME26** with **-64% fewer tokens** than Base 8K.
+   - **Sandboxed Coding RL (`bwrap`, `0%` syntax/indent error)**: Single-turn Coding RL pushed **LeetCode `60% → 80%`** and **Codeforces `33.3% → 50%`** (`-19%` tok); 3-turn **Agentic Coding RL** jumped to **`90.0%` LeetCode (+30%)** and **`60.0%` Codeforces (+26.7%, peak `63.3%`)**!
+3. **Zero-cost, single-process async RL**: Total verified Tinker compute & storage cost across all 13 runs and unified evaluations was **`$0.00 USD`**.
+
 

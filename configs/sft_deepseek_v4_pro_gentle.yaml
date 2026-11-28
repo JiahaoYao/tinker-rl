@@ -1,0 +1,43 @@
+# Stage 1 Gentle KL-Anchored Distillation SFT: DeepSeek-V4-Pro-Distilled-200K (Math) -> Inkling-2-Mini LoRA
+# Effort-matched (0.25), eval-prompt-aligned, boxed-normalized, with L2 logprob trust-region anchor to base policy.
+run_name: sft_deepseek_v4_pro_gentle_s40
+base_model: thinkingmachines/Inkling-2-Mini:peft:65536:free
+
+dataset: Jackrong/DeepSeek-V4-Pro-Distilled-200K
+dataset_config: Math
+split: train
+max_examples: 1000
+max_seq_tokens: 6144
+min_thinking_chars: 100
+normalize_boxed: true
+require_boxed: false
+append_boxed_instruction: true
+shuffle_buffer: 512
+
+steps: 40
+batch_size: 16
+rank: 32
+optimizer: adam
+lr: 1.5e-5
+lr_schedule: cosine
+warmup_steps: 6
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+weight_decay: 0.0
+kl_anchor_beta: 0.05
+
+eval_benchmarks:
+  - amc23
+  - aime24
+  - aime25
+  - aime26
+eval_limit: 30
+eval_max_tokens: 8192
+eval_temperature: 0.0
+eval_num_samples: 1
+eval_concurrency: 15
+eval_every: 20
+effort: 0.25
+
+seed: 42
+wandb_project: tinker-math-rl

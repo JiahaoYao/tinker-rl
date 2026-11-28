@@ -119,6 +119,8 @@ async def run_episode(
         prompt_tokens.extend(int(t) for t in chunk.tokens)
 
     segments: list[Segment] = []
+    pending_prompt_tokens: list[int] = list(prompt_tokens)
+    pending_prompt_offset: int = 0
     total_sampled = 0
     truncated = False
     final_reward = 0.0
@@ -147,15 +149,18 @@ async def run_episode(
         aux_ids = tk.token_ids.tolist() if tk is not None else None
         aux_lps = tk.logprobs.tolist() if tk is not None else None
 
-        if turn_idx == 0:
+        # Attach pending prompt/observation tokens to THIS turn's sequence_id & offset
+        # (they are the trailing suffix of THIS turn's request prompt!).
+        if pending_prompt_tokens:
             segments.append(
                 Segment(
                     kind="prompt",
-                    tokens=prompt_tokens,
+                    tokens=pending_prompt_tokens,
                     sequence_id=seq_id,
-                    offset=0,
+                    offset=pending_prompt_offset,
                 )
             )
+            pending_prompt_tokens = []
         segments.append(
             Segment(
                 kind="sampled",
@@ -196,16 +201,14 @@ async def run_episode(
         delta_tokens: list[int] = []
         for chunk in delta_mi.chunks:
             delta_tokens.extend(int(t) for t in chunk.tokens)
-        segments.append(
-            Segment(
-                kind="prompt",
-                tokens=delta_tokens,
-                sequence_id=seq_id,
-                offset=len(prompt_tokens),
-            )
-        )
+
         prompt_spans = bridged_full
         prompt_mi = token_spans_to_tinker_model_input(prompt_spans)
+        new_prompt_len = sum(int(c.length) for c in prompt_mi.chunks)
+        # On the next turn, `delta_tokens` occupy [new_prompt_len - len(delta_tokens), new_prompt_len)
+        # of the next turn's prompt.
+        pending_prompt_tokens = delta_tokens
+        pending_prompt_offset = max(0, new_prompt_len - len(delta_tokens))
         history = history + [{"role": "assistant", "content": decoded}] + next_msgs
 
     return Trajectory(
@@ -287,19 +290,30 @@ async def sample_group(
         topk_sample_logprobs=topk_sample_logprobs,
     )
 
-    trajectories: list[Trajectory] = []
+    valid_items: list[tuple[Any, list[int], list[float], list[list[int]] | None, list[list[float]] | None, str]] = []
     for seq in res.sequences:
-        seq_id = getattr(seq, "sequence_id", None)
         sampled_tokens = [int(t) for t in seq.tokens]
-        sampled_logprobs = [float(lp) for lp in (seq.logprobs or [0.0] * len(sampled_tokens))]
         if not sampled_tokens:
             continue
+        sampled_logprobs = [float(lp) for lp in (seq.logprobs or [0.0] * len(sampled_tokens))]
         tk = getattr(seq, "topk_logprobs_np", None)
         aux_ids = tk.token_ids.tolist() if tk is not None else None
         aux_lps = tk.logprobs.tolist() if tk is not None else None
-
         decoded = renderer.tokenizer.decode(sampled_tokens)
-        _, reward, _, info = env.step(task, decoded, 0)
+        valid_items.append((seq, sampled_tokens, sampled_logprobs, aux_ids, aux_lps, decoded))
+
+    if hasattr(env, "step_async"):
+        step_results = await asyncio.gather(
+            *[env.step_async(task, item[5], 0) for item in valid_items]
+        )
+    else:
+        step_results = [env.step(task, item[5], 0) for item in valid_items]
+
+    trajectories: list[Trajectory] = []
+    for (seq, sampled_tokens, sampled_logprobs, aux_ids, aux_lps, _decoded), (_, reward, _, info) in zip(
+        valid_items, step_results, strict=True
+    ):
+        seq_id = getattr(seq, "sequence_id", None)
         truncated = "length" in str(seq.stop_reason)
 
         trajectories.append(

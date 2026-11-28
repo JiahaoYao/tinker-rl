@@ -1,0 +1,50 @@
+{
+  "tag": "baseline_code_hard_eff025_tok4096",
+  "env": "coding",
+  "base_model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "model_path": null,
+  "summaries": [
+    {
+      "benchmark": "leetcode",
+      "env": "coding",
+      "n": 30,
+      "num_samples": 1,
+      "max_tokens": 4096,
+      "temperature": 0.0,
+      "effort": 0.25,
+      "mean_acc": 0.6,
+      "pass_at_1": 0.6,
+      "pass_at_k": 0.6,
+      "pass_at_k_unbiased": 0.6,
+      "avg_tokens": 2707.7,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.3667,
+      "syntax_error_rate": 0.0,
+      "indentation_error_rate": 0.0,
+      "no_code_rate": 0.3333,
+      "timeout_rate": 0.0,
+      "wall_time_s": 92.5
+    },
+    {
+      "benchmark": "codeforces",
+      "env": "coding",
+      "n": 30,
+      "num_samples": 1,
+      "max_tokens": 4096,
+      "temperature": 0.0,
+      "effort": 0.25,
+      "mean_acc": 0.3333,
+      "pass_at_1": 0.3333,
+      "pass_at_k": 0.3333,
+      "pass_at_k_unbiased": 0.3333,
+      "avg_tokens": 3135.3,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.6,
+      "syntax_error_rate": 0.0,
+      "indentation_error_rate": 0.0,
+      "no_code_rate": 0.6,
+      "timeout_rate": 0.0,
+      "wall_time_s": 100.1
+    }
+  ]
+}
