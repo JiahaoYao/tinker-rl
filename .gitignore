@@ -17,10 +17,22 @@ data/
 wandb/
 checkpoints/
 
-# Large per-problem raw eval dumps (keep summaries, train_metrics.jsonl, run_summary.json, dashboard.html)
+# Large per-problem raw eval dumps (keep summaries, train_metrics.jsonl, run_summary.json, dashboard.html, final_report.md)
 results/baseline_*_gsm8k.json
 results/baseline_*_math.json
 results/baseline_*_amc23.json
 results/baseline_*_aime24.json
 results/baseline_*_aime25.json
+results/baseline_*_aime26.json
+results/baseline_*_minerva.json
+results/baseline_*_olympiad_bench.json
+results/baseline_*_humanevalplus.json
+results/baseline_*_leetcode.json
+results/baseline_*_codeforces.json
+results/eval_*_amc23.json
+results/eval_*_aime24.json
+results/eval_*_aime25.json
+results/eval_*_aime26.json
+results/eval_*_minerva.json
+results/eval_*_olympiad_bench.json
 results/runs/*/eval_step*.json

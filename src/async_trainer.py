@@ -1,16 +1,17 @@
-"""Async Agentic RL Orchestrator on top of Tinker.
+"""Async Agentic RL Orchestrator on top of Tinker (Phase 2 Research Platform).
 
-Decouples rollout generation from gradient updates via an asyncio Producer/Consumer
-pipeline with bounded policy staleness:
-  - Rollout Pool: N concurrent worker coroutines continuously sample groups of G
-    trajectories using the latest hot-swapped `SamplingClient` snapshot.
-  - Dynamic Filtering: zero-variance groups (all correct or all wrong) are discarded
-    immediately, triggering immediate oversampling of the next prompt.
-  - Bounded Staleness Gate: groups older than `max_staleness` policy steps are dropped
-    before training.
-  - Learner Loop: consumes ready groups, builds algorithm-specific `tinker.Datum`s
-    (GRPO / PPO / CISPO / GSPO / StableReinforce), runs `forward_backward` +
-    `optim_step`, and publishes a fresh `SamplingClient` snapshot every `sync_every` steps.
+Features:
+  - YAML experiment configs (`--config configs/xxx.yaml`) with full CLI overrides
+  - 10 plug-and-play RL algorithms (5 Tinker native + 5 custom SC/RSC/Custom SR)
+  - Optimizer selection (`adam` or Tinker's native `dimuon`) + grad clipping
+  - LR schedule (`cosine` with linear warmup, or `constant`)
+  - Checkpoint resume (`--resume-from tinker://...`) & automatic best-checkpoint saving
+    (`save_state` + `save_weights_for_sampler` so best checkpoints are directly sampleable)
+  - Online difficulty curriculum (`--online-curriculum`) retiring mastered/hopeless tasks
+    and oversampling high-variance goldilocks prompts
+  - Single-turn math (`--env math`) and multi-turn `bwrap` Python sandbox (`--env agentic_python`)
+    with matching multi-turn held-out evaluation!
+  - Native W&B streaming + local JSONL logs for the live dashboard.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import random
+import math
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,9 +28,13 @@ from typing import Any
 import tinker
 from tml_renderers.renderers import Inkling2
 
-from algorithms import ALL_ALGOS, AlgoConfig, AlgoName, compute_group_advantages, trajectory_to_datum
 from agentic_math_env import AgenticMathPythonEnv
+from algorithms import ALL_ALGOS, AlgoConfig, compute_group_advantages, trajectory_to_datum
+from coding_env import CodingMultiTurnEnv, CodingSingleTurnEnv, load_code_tasks
+from config import apply_yaml_defaults
+from curriculum import OnlineTaskCurriculum, load_math_tasks
 from env import MathSingleTurnEnv, Trajectory, sample_group
+from eval_code import evaluate_code_benchmark
 from eval_math import DEFAULT_MODEL, evaluate_benchmark
 from rsc_losses import register_rsc_loss
 
@@ -48,38 +53,41 @@ class ReadyGroup:
     advantages: list[float]
 
 
-def load_training_tasks(
-    data_dir: Path,
-    datasets: list[str],
-    min_difficulty: float | None = None,
-    seed: int = 42,
-) -> list[dict[str, Any]]:
-    tasks: list[dict[str, Any]] = []
-    for name in datasets:
-        p = data_dir / f"{name}.json"
-        if not p.exists():
-            raise FileNotFoundError(f"Training dataset not found: {p}")
-        with open(p) as f:
-            rows = json.load(f)
-        for i, row in enumerate(rows):
-            if row.get("problem") is None or row.get("answer") is None:
-                continue
-            if min_difficulty is not None:
-                diff = row.get("difficulty")
-                if diff is not None and float(diff) < min_difficulty:
-                    continue
-            tasks.append(
-                {
-                    "task_id": f"{name}_{i}",
-                    "source": name,
-                    "problem": row["problem"],
-                    "answer": row["answer"],
-                    "difficulty": row.get("difficulty"),
-                }
-            )
-    rng = random.Random(seed)
-    rng.shuffle(tasks)
-    return tasks
+def compute_scheduled_lr(
+    step: int,
+    total_steps: int,
+    base_lr: float,
+    schedule: str = "cosine",
+    warmup_steps: int = 0,
+    min_lr_ratio: float = 0.1,
+) -> float:
+    """Compute step learning rate (1-indexed step)."""
+    if warmup_steps > 0 and step <= warmup_steps:
+        return base_lr * (step / warmup_steps)
+    if schedule == "constant" or total_steps <= warmup_steps:
+        return base_lr
+    progress = (step - warmup_steps) / max(1, total_steps - warmup_steps)
+    progress = min(max(progress, 0.0), 1.0)
+    cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
+    return base_lr * (min_lr_ratio + (1.0 - min_lr_ratio) * cosine)
+
+
+def build_optim_params(
+    optimizer_name: str,
+    lr: float,
+    grad_clip_norm: float = 1.0,
+    weight_decay: float = 0.0,
+) -> tinker.OptimParams:
+    if optimizer_name == "dimuon":
+        return tinker.DimuonParams(
+            learning_rate=lr,
+            grad_clip_norm=grad_clip_norm,
+        )
+    return tinker.AdamParams(
+        learning_rate=lr,
+        weight_decay=weight_decay,
+        grad_clip_norm=grad_clip_norm,
+    )
 
 
 class AsyncTinkerRLTrainer:
@@ -93,18 +101,37 @@ class AsyncTinkerRLTrainer:
             topk_aux=args.topk_aux,
         )
         self.renderer = Inkling2()
+        self.is_coding_env = args.env in ("coding", "agentic_coding")
+        self.is_multi_turn = args.env in ("agentic_python", "agentic_coding")
+
         if args.env == "agentic_python":
             self.env = AgenticMathPythonEnv(max_turns=args.max_turns)
+        elif args.env == "coding":
+            self.env = CodingSingleTurnEnv()
+        elif args.env == "agentic_coding":
+            self.env = CodingMultiTurnEnv(max_turns=args.max_turns)
         else:
             self.env = MathSingleTurnEnv(max_tokens=args.max_tokens)
-        self.tasks = load_training_tasks(
-            Path(args.train_dir),
-            args.train_datasets,
-            min_difficulty=args.min_difficulty,
+
+        if self.is_coding_env:
+            tasks = load_code_tasks(
+                Path(args.train_dir),
+                args.train_datasets,
+            )
+        else:
+            tasks = load_math_tasks(
+                Path(args.train_dir),
+                args.train_datasets,
+                min_difficulty=args.min_difficulty,
+                max_difficulty=args.max_difficulty,
+            )
+        self.curriculum = OnlineTaskCurriculum(
+            tasks=tasks,
+            enabled=args.online_curriculum,
             seed=args.seed,
+            retire_easy_after=args.retire_easy_after,
+            retire_hard_after=args.retire_hard_after,
         )
-        self.task_cursor = 0
-        self.task_lock = asyncio.Lock()
 
         self.policy: PolicySnapshot | None = None
         self.ready_queue: asyncio.Queue[ReadyGroup] = asyncio.Queue(
@@ -119,17 +146,15 @@ class AsyncTinkerRLTrainer:
         self.total_all_correct = 0
         self.total_all_wrong = 0
         self.recent_unfiltered_rewards: list[float] = []
+        self.best_eval_avg: float = -1.0
+        self.best_eval_step: int = 0
+        self.best_sampler_path: str | None = None
+        self.best_state_path: str | None = None
 
         self.out_dir = Path(args.out_dir) / args.run_name
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.metrics_path = self.out_dir / "train_metrics.jsonl"
         self.wandb_run = None
-
-    async def _next_task(self) -> dict[str, Any]:
-        async with self.task_lock:
-            task = self.tasks[self.task_cursor % len(self.tasks)]
-            self.task_cursor += 1
-            return task
 
     async def _rollout_worker(self, worker_id: int) -> None:
         while not self.stop_event.is_set():
@@ -138,7 +163,7 @@ class AsyncTinkerRLTrainer:
                 await asyncio.sleep(0.1)
                 continue
 
-            task = await self._next_task()
+            task = await self.curriculum.next_task()
             try:
                 trajs = await sample_group(
                     sampler=snap.sampler,
@@ -151,7 +176,7 @@ class AsyncTinkerRLTrainer:
                     max_tokens=self.args.max_tokens,
                     temperature=self.args.temperature,
                     effort=self.args.effort,
-                    max_turns=self.args.max_turns if self.args.env == "agentic_python" else 1,
+                    max_turns=self.args.max_turns if self.is_multi_turn else 1,
                     topk_sample_logprobs=self.algo.topk_sample_logprobs,
                 )
             except Exception as exc:
@@ -164,10 +189,13 @@ class AsyncTinkerRLTrainer:
 
             self.total_groups_sampled += 1
             if trajs:
-                grp_raw_r = sum(t.reward for t in trajs) / len(trajs)
+                rewards = [t.reward for t in trajs]
+                await self.curriculum.record_outcome(task, rewards)
+                grp_raw_r = sum(rewards) / len(rewards)
                 self.recent_unfiltered_rewards.append(grp_raw_r)
                 if len(self.recent_unfiltered_rewards) > 64:
                     self.recent_unfiltered_rewards = self.recent_unfiltered_rewards[-64:]
+
             advs = compute_group_advantages(trajs, normalize_std=self.algo.normalize_std)
             if advs is None:
                 self.total_groups_skipped_zero_var += 1
@@ -183,7 +211,6 @@ class AsyncTinkerRLTrainer:
                 trajectories=trajs,
                 advantages=advs,
             )
-            # Respect stop_event even if queue is temporarily full
             while not self.stop_event.is_set():
                 try:
                     await asyncio.wait_for(self.ready_queue.put(item), timeout=0.5)
@@ -207,35 +234,67 @@ class AsyncTinkerRLTrainer:
             if not ds_path.exists():
                 continue
             out_file = self.out_dir / f"eval_step{step}_{bench}.json"
-            s = await evaluate_benchmark(
-                sampler=sampler,
-                renderer=self.renderer,
-                dataset_path=ds_path,
-                limit=self.args.eval_limit,
-                max_tokens=self.args.eval_max_tokens,
-                temperature=0.0,
-                num_samples=1,
-                effort=self.args.effort,
-                concurrency=self.args.eval_concurrency,
-                out_path=out_file,
-            )
-            summaries.append(s)
-            print(
-                f"  [EVAL step={step}] {bench}: acc={s['mean_acc']*100:.1f}%, "
-                f"avg_tok={s['avg_tokens']:.0f}, trunc={s['truncated_rate']*100:.1f}%"
-            )
+            if self.is_coding_env:
+                s = await evaluate_code_benchmark(
+                    sampler=sampler,
+                    renderer=self.renderer,
+                    dataset_path=ds_path,
+                    limit=self.args.eval_limit,
+                    max_tokens=self.args.eval_max_tokens,
+                    temperature=self.args.eval_temperature,
+                    num_samples=self.args.eval_num_samples,
+                    effort=self.args.effort,
+                    concurrency=self.args.eval_concurrency,
+                    out_path=out_file,
+                    env_mode=self.args.env,
+                    max_turns=self.args.max_turns,
+                )
+                summaries.append(s)
+                extra = f", turns={s['avg_turns']:.2f}" if self.args.env == "agentic_coding" else ""
+                print(
+                    f"  [EVAL step={step}] {bench}: pass@1={s['pass_at_1']*100:.1f}%, "
+                    f"avg_tok={s['avg_tokens']:.0f}, trunc={s['truncated_rate']*100:.1f}%, "
+                    f"syntax_err={s['syntax_error_rate']*100:.1f}%, "
+                    f"indent_err={s['indentation_error_rate']*100:.1f}%{extra}"
+                )
+            else:
+                s = await evaluate_benchmark(
+                    sampler=sampler,
+                    renderer=self.renderer,
+                    dataset_path=ds_path,
+                    limit=self.args.eval_limit,
+                    max_tokens=self.args.eval_max_tokens,
+                    temperature=self.args.eval_temperature,
+                    num_samples=self.args.eval_num_samples,
+                    effort=self.args.effort,
+                    concurrency=self.args.eval_concurrency,
+                    out_path=out_file,
+                    env_mode=self.args.env,
+                    max_turns=self.args.max_turns,
+                )
+                summaries.append(s)
+                extra = (
+                    f", turns={s['avg_turns']:.2f}, py={s['tool_use_rate']*100:.0f}%"
+                    if self.args.env == "agentic_python"
+                    else ""
+                )
+                print(
+                    f"  [EVAL step={step}] {bench}: acc={s['mean_acc']*100:.1f}%, "
+                    f"avg_tok={s['avg_tokens']:.0f}, trunc={s['truncated_rate']*100:.1f}%{extra}"
+                )
         return summaries
 
     async def run(self) -> None:
         print(
-            f"=== Starting Async Tinker RL ===\n"
+            f"=== Starting Async Tinker RL (Phase 2) ===\n"
             f"  run_name={self.args.run_name}\n"
             f"  base_model={self.args.base_model}\n"
+            f"  env={self.args.env} (max_turns={self.args.max_turns})\n"
             f"  algo={self.algo.name} (loss_fn={self.algo.loss_fn}, provenance={self.algo.needs_provenance})\n"
-            f"  train_tasks={len(self.tasks)} from {self.args.train_datasets}\n"
-            f"  steps={self.args.steps}, groups/step={self.args.groups_per_step}, "
-            f"G={self.args.group_size}, max_tokens={self.args.max_tokens}, effort={self.args.effort}\n"
-            f"  workers={self.args.num_workers}, max_staleness={self.args.max_staleness}, lr={self.args.lr}, rank={self.args.rank}"
+            f"  optimizer={self.args.optimizer}, lr={self.args.lr} ({self.args.lr_schedule}, warmup={self.args.warmup_steps}, clip={self.args.grad_clip_norm}), rank={self.args.rank}\n"
+            f"  train_tasks={len(self.curriculum.tasks)} from {self.args.train_datasets} (min_diff={self.args.min_difficulty}, curriculum={self.args.online_curriculum})\n"
+            f"  steps={self.args.steps}, groups/step={self.args.groups_per_step}, G={self.args.group_size}, max_tokens={self.args.max_tokens}, effort={self.args.effort}\n"
+            f"  workers={self.args.num_workers}, max_staleness={self.args.max_staleness}, eval_every={self.args.eval_every}"
         )
 
         service = tinker.ServiceClient()
@@ -243,22 +302,30 @@ class AsyncTinkerRLTrainer:
         if self.algo.is_custom_rsc:
             assert self.algo.rsc_spec is not None
             custom_loss_handle = await register_rsc_loss(service, self.algo.rsc_spec)
-            print(
-                f"  Registered custom RSC loss: {custom_loss_handle.name} "
-                f"(spec={self.algo.rsc_spec})"
-            )
+            print(f"  Registered custom RSC loss: {custom_loss_handle.name} (spec={self.algo.rsc_spec})")
 
+        opt_cfg = tinker.DimuonOptimizerConfig() if self.args.optimizer == "dimuon" else None
         tc = await service.create_lora_training_client(
             base_model=self.args.base_model,
             rank=self.args.rank,
             seed=self.args.seed,
+            optimizer=opt_cfg,
             user_metadata={
                 "project": "tinker-math-rl",
                 "run_name": self.args.run_name,
                 "algo": self.algo.name,
+                "env": self.args.env,
+                "optimizer": self.args.optimizer,
             },
         )
-        print(f"  Tinker Console URL: {tc.get_console_url()}")
+        if self.args.resume_from:
+            if self.args.resume_optimizer:
+                await tc.load_state_with_optimizer(self.args.resume_from)
+            else:
+                await tc.load_state(self.args.resume_from)
+            print(f"  Resumed weights from: {self.args.resume_from}")
+
+        print(f"  Tinker Console URL: {tc.get_console_url()}", flush=True)
 
         if self.args.wandb_project:
             try:
@@ -268,23 +335,28 @@ class AsyncTinkerRLTrainer:
                     project=self.args.wandb_project,
                     name=self.args.run_name,
                     config={**vars(self.args), "tinker_console_url": tc.get_console_url()},
-                    tags=[self.algo.name, self.args.env, f"tok{self.args.max_tokens}"],
+                    tags=[
+                        self.algo.name,
+                        self.args.env,
+                        self.args.optimizer,
+                        f"tok{self.args.max_tokens}",
+                    ],
                     reinit="finish_previous",
                 )
-                print(f"  W&B Run URL: {self.wandb_run.url}")
+                print(f"  W&B Run URL: {self.wandb_run.url}", flush=True)
             except Exception as exc:
-                print(f"  [WARN] W&B init failed, continuing without W&B: {exc}")
+                print(f"  [WARN] W&B init failed, continuing without W&B: {exc}", flush=True)
                 self.wandb_run = None
 
+        print("  Publishing initial policy snapshot...", flush=True)
         await self._publish_policy(tc, version=0)
+        print("  Initial policy snapshot ready; launching rollout workers.", flush=True)
 
-        # Launch async rollout workers
         workers = [
             asyncio.create_task(self._rollout_worker(i))
             for i in range(self.args.num_workers)
         ]
 
-        optim_params = tinker.AdamParams(learning_rate=self.args.lr)
         t_start = time.perf_counter()
 
         try:
@@ -316,7 +388,21 @@ class AsyncTinkerRLTrainer:
                     print(f"[step {step}] Empty datum batch, skipping")
                     continue
 
-                # Pipeline forward_backward (native or custom RSC) and optim_step
+                step_lr = compute_scheduled_lr(
+                    step=step,
+                    total_steps=self.args.steps,
+                    base_lr=self.args.lr,
+                    schedule=self.args.lr_schedule,
+                    warmup_steps=self.args.warmup_steps,
+                    min_lr_ratio=self.args.min_lr_ratio,
+                )
+                optim_params = build_optim_params(
+                    optimizer_name=self.args.optimizer,
+                    lr=step_lr,
+                    grad_clip_norm=self.args.grad_clip_norm,
+                    weight_decay=self.args.weight_decay,
+                )
+
                 if custom_loss_handle is not None:
                     fb_future = tc.forward_backward_custom(datums, custom_loss_handle)
                 else:
@@ -340,16 +426,22 @@ class AsyncTinkerRLTrainer:
                     else filtered_reward
                 )
                 mean_tok = sum(t.total_sampled_tokens for t in all_trajs) / max(1, len(all_trajs))
+                mean_turns = sum(t.num_turns for t in all_trajs) / max(1, len(all_trajs))
                 trunc_rate = sum(1 for t in all_trajs if t.truncated) / max(1, len(all_trajs))
                 mean_lag = sum(lags) / max(1, len(lags))
+                curr_stats = self.curriculum.summary()
 
                 record: dict[str, Any] = {
                     "step": step,
                     "algo": self.algo.name,
+                    "env": self.args.env,
+                    "optimizer": self.args.optimizer,
+                    "lr": step_lr,
                     "num_datums": len(datums),
                     "mean_reward": round(unfiltered_reward, 4),
                     "filtered_reward": round(filtered_reward, 4),
                     "mean_tokens": round(mean_tok, 1),
+                    "mean_turns": round(mean_turns, 2),
                     "trunc_rate": round(trunc_rate, 4),
                     "mean_policy_lag": round(mean_lag, 2),
                     "queue_size": self.ready_queue.qsize(),
@@ -358,25 +450,45 @@ class AsyncTinkerRLTrainer:
                     "groups_all_correct": self.total_all_correct,
                     "groups_all_wrong": self.total_all_wrong,
                     "groups_stale": self.total_groups_skipped_stale,
+                    "curriculum": curr_stats,
                     "step_time_s": round(step_dt, 2),
                     "elapsed_s": round(time.perf_counter() - t_start, 1),
-                    "tinker_metrics": {
-                        k: float(v) for k, v in (fb_out.metrics or {}).items()
-                    },
+                    "tinker_metrics": {k: float(v) for k, v in (fb_out.metrics or {}).items()},
                 }
 
+                turn_str = f" turns={mean_turns:.2f}" if self.is_multi_turn else ""
+                if self.is_coding_env:
+                    syn_rate = sum(1 for t in all_trajs if t.info.get("syntax_error")) / max(1, len(all_trajs))
+                    ind_rate = sum(1 for t in all_trajs if t.info.get("indentation_error")) / max(1, len(all_trajs))
+                    record["syntax_error_rate"] = round(syn_rate, 4)
+                    record["indentation_error_rate"] = round(ind_rate, 4)
+                    turn_str += f" syn={syn_rate*100:.1f}% ind={ind_rate*100:.1f}%"
                 print(
-                    f"[step {step:02d}/{self.args.steps}] "
+                    f"[step {step:03d}/{self.args.steps}] "
                     f"raw_r={unfiltered_reward:.3f} filt_r={filtered_reward:.3f} "
-                    f"tok={mean_tok:.0f} trunc={trunc_rate*100:.1f}% "
-                    f"lag={mean_lag:.1f} q={self.ready_queue.qsize()} "
+                    f"tok={mean_tok:.0f}{turn_str} trunc={trunc_rate*100:.1f}% "
+                    f"lr={step_lr:.2e} lag={mean_lag:.1f} q={self.ready_queue.qsize()} "
                     f"ok/bad={self.total_all_correct}/{self.total_all_wrong} "
-                    f"dt={step_dt:.1f}s"
+                    f"ret={curr_stats['retired_tasks']} dt={step_dt:.1f}s"
                 )
 
                 if (self.args.eval_every > 0 and step % self.args.eval_every == 0) or step == self.args.steps:
                     assert self.policy is not None
-                    record["eval"] = await self._run_eval(self.policy.sampler, step)
+                    eval_summaries = await self._run_eval(self.policy.sampler, step)
+                    record["eval"] = eval_summaries
+                    if eval_summaries:
+                        avg_eval = sum(e["mean_acc"] for e in eval_summaries) / len(eval_summaries)
+                        record["eval_avg_acc"] = round(avg_eval, 4)
+                        if avg_eval > self.best_eval_avg:
+                            self.best_eval_avg = avg_eval
+                            self.best_eval_step = step
+                            best_name = f"{self.args.run_name}_best_s{step}"
+                            saved_sampler = await tc.save_weights_for_sampler(best_name)
+                            self.best_sampler_path = getattr(saved_sampler, "path", str(saved_sampler))
+                            print(
+                                f"  [NEW BEST step={step}] avg_acc={avg_eval*100:.1f}% "
+                                f"-> saved sampler weights: {self.best_sampler_path}"
+                            )
 
                 with open(self.metrics_path, "a") as f:
                     f.write(json.dumps(record) + "\n")
@@ -385,13 +497,17 @@ class AsyncTinkerRLTrainer:
                     wb_payload: dict[str, Any] = {
                         "train/raw_reward": unfiltered_reward,
                         "train/filtered_reward": filtered_reward,
+                        "train/lr": step_lr,
                         "train/mean_tokens": mean_tok,
+                        "train/mean_turns": mean_turns,
                         "train/trunc_rate": trunc_rate,
                         "train/policy_lag": mean_lag,
                         "train/queue_size": self.ready_queue.qsize(),
                         "train/groups_sampled": self.total_groups_sampled,
                         "train/groups_all_correct": self.total_all_correct,
                         "train/groups_all_wrong": self.total_all_wrong,
+                        "train/curriculum_retired": curr_stats["retired_tasks"],
+                        "train/curriculum_priority_pool": curr_stats["priority_pool"],
                         "train/step_time_s": step_dt,
                     }
                     for k, v in (fb_out.metrics or {}).items():
@@ -401,19 +517,34 @@ class AsyncTinkerRLTrainer:
                         wb_payload[f"eval/{b}_acc"] = e["mean_acc"]
                         wb_payload[f"eval/{b}_tokens"] = e["avg_tokens"]
                         wb_payload[f"eval/{b}_trunc"] = e["truncated_rate"]
+                        if "syntax_error_rate" in e:
+                            wb_payload[f"eval/{b}_syntax_err"] = e["syntax_error_rate"]
+                            wb_payload[f"eval/{b}_indent_err"] = e["indentation_error_rate"]
+                    if "syntax_error_rate" in record:
+                        wb_payload["train/syntax_error_rate"] = record["syntax_error_rate"]
+                        wb_payload["train/indentation_error_rate"] = record["indentation_error_rate"]
+                    if "eval_avg_acc" in record:
+                        wb_payload["eval/avg_acc"] = record["eval_avg_acc"]
                     self.wandb_run.log(wb_payload, step=step)
 
-            # Save final Tinker checkpoint for future eval/reuse
-            ckpt_name = f"{self.args.run_name}_final"
-            saved = await tc.save_state(ckpt_name)
-            print(f"Saved final Tinker checkpoint: {saved}")
+            # Save final resumable state AND directly sampleable sampler weights
+            final_state = await tc.save_state(f"{self.args.run_name}_final")
+            final_sampler = await tc.save_weights_for_sampler(f"{self.args.run_name}_final_sampler")
+            print(f"Saved final state:   {final_state}")
+            print(f"Saved final sampler: {final_sampler}")
             with open(self.out_dir / "run_summary.json", "w") as f:
                 json.dump(
                     {
                         "run_name": self.args.run_name,
                         "algo": self.algo.name,
+                        "env": self.args.env,
+                        "optimizer": self.args.optimizer,
                         "console_url": tc.get_console_url(),
-                        "checkpoint": str(saved),
+                        "checkpoint": getattr(final_state, "path", str(final_state)),
+                        "final_sampler_path": getattr(final_sampler, "path", str(final_sampler)),
+                        "best_eval_avg": round(self.best_eval_avg, 4),
+                        "best_eval_step": self.best_eval_step,
+                        "best_sampler_path": self.best_sampler_path,
                         "args": vars(self.args),
                     },
                     f,
@@ -428,49 +559,68 @@ class AsyncTinkerRLTrainer:
                 self.wandb_run.finish()
 
 
-def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Async Agentic RL Trainer on Tinker.")
-    p.add_argument("--run-name", required=True)
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="Async Agentic RL Trainer on Tinker (Phase 2).")
+    p.add_argument("--config", default=None, help="Optional YAML config file (CLI args override YAML).")
+    p.add_argument("--run-name", required=False, default="tinker_rl_run")
     p.add_argument("--base-model", default=DEFAULT_MODEL)
-    p.add_argument(
-        "--algo",
-        choices=list(ALL_ALGOS),
-        default="grpo",
-    )
-    p.add_argument("--tis-cap", type=float, default=2.0, help="TIS ratio cap for sc_tis/rsc_tis/custom_stable_reinforce.")
-    p.add_argument("--topk-aux", type=int, default=4, help="Auxiliary top-k tokens from behavior policy mu for SC/RSC.")
-    p.add_argument("--env", choices=["math", "agentic_python"], default="math")
+    p.add_argument("--resume-from", default=None, help="Optional tinker:// state path to resume weights from.")
+    p.add_argument("--resume-optimizer", action="store_true", help="Also restore optimizer state when resuming.")
+    p.add_argument("--algo", choices=list(ALL_ALGOS), default="stable_reinforce")
+    p.add_argument("--tis-cap", type=float, default=2.0)
+    p.add_argument("--topk-aux", type=int, default=4)
+    p.add_argument("--env", choices=["math", "agentic_python", "coding", "agentic_coding"], default="math")
     p.add_argument("--max-turns", type=int, default=4)
+
+    # Data & curriculum
     p.add_argument("--train-dir", default="/home/jimmy/Documents/Github/tinker-math-rl/data/train")
-    p.add_argument("--train-datasets", nargs="+", default=["aime", "amc"])
-    p.add_argument("--min-difficulty", type=float, default=None)
+    p.add_argument("--train-datasets", nargs="+", default=["deepscaler", "aime"])
+    p.add_argument("--min-difficulty", type=float, default=4.0)
+    p.add_argument("--max-difficulty", type=float, default=None)
+    p.add_argument("--online-curriculum", action="store_true", default=False)
+    p.add_argument("--retire-easy-after", type=int, default=1)
+    p.add_argument("--retire-hard-after", type=int, default=2)
+
+    # Eval
     p.add_argument("--eval-dir", default="/home/jimmy/Documents/Github/tinker-math-rl/data/test")
-    p.add_argument("--eval-benchmarks", nargs="+", default=["amc23", "aime24", "aime25"])
+    p.add_argument("--eval-benchmarks", nargs="+", default=["amc23", "aime24", "aime25", "aime26"])
     p.add_argument("--eval-limit", type=int, default=30)
-    p.add_argument("--eval-max-tokens", type=int, default=2048)
+    p.add_argument("--eval-max-tokens", type=int, default=8192)
+    p.add_argument("--eval-temperature", type=float, default=0.0)
+    p.add_argument("--eval-num-samples", type=int, default=1)
     p.add_argument("--eval-concurrency", type=int, default=15)
-    p.add_argument("--eval-every", type=int, default=10)
+    p.add_argument("--eval-every", type=int, default=25)
     p.add_argument("--out-dir", default="/home/jimmy/Documents/Github/tinker-math-rl/results/runs")
 
-    # RL hyperparameters
-    p.add_argument("--steps", type=int, default=15)
-    p.add_argument("--groups-per-step", type=int, default=4)
+    # Optimization & RL hyperparameters
+    p.add_argument("--steps", type=int, default=120)
+    p.add_argument("--groups-per-step", type=int, default=8)
     p.add_argument("--group-size", type=int, default=8)
-    p.add_argument("--max-tokens", type=int, default=2048)
+    p.add_argument("--max-tokens", type=int, default=8192)
     p.add_argument("--temperature", type=float, default=1.0)
     p.add_argument("--effort", type=float, default=0.25)
-    p.add_argument("--lr", type=float, default=2e-5)
-    p.add_argument("--rank", type=int, default=16)
+    p.add_argument("--optimizer", choices=["adam", "dimuon"], default="adam")
+    p.add_argument("--lr", type=float, default=5e-5)
+    p.add_argument("--lr-schedule", choices=["cosine", "constant"], default="cosine")
+    p.add_argument("--warmup-steps", type=int, default=8)
+    p.add_argument("--min-lr-ratio", type=float, default=0.1)
+    p.add_argument("--grad-clip-norm", type=float, default=1.0)
+    p.add_argument("--weight-decay", type=float, default=0.0)
+    p.add_argument("--rank", type=int, default=32)
     p.add_argument("--kl-coeff", type=float, default=None)
     p.add_argument("--no-std-norm", action="store_true")
 
     # Async pipeline knobs
-    p.add_argument("--num-workers", type=int, default=6)
+    p.add_argument("--num-workers", type=int, default=12)
     p.add_argument("--sync-every", type=int, default=1)
-    p.add_argument("--max-staleness", type=int, default=2)
+    p.add_argument("--max-staleness", type=int, default=3)
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--wandb-project", default="tinker-math-rl", help="W&B project name (empty string disables).")
-    return p.parse_args()
+    p.add_argument("--wandb-project", default="tinker-math-rl")
+    return p
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    return apply_yaml_defaults(build_parser(), argv)
 
 
 if __name__ == "__main__":

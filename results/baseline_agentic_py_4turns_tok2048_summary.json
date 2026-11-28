@@ -1,0 +1,59 @@
+{
+  "tag": "baseline_agentic_py_4turns_tok2048",
+  "env": "agentic_python",
+  "base_model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "model_path": null,
+  "summaries": [
+    {
+      "benchmark": "aime24",
+      "env": "agentic_python",
+      "n": 30,
+      "num_samples": 1,
+      "max_tokens": 2048,
+      "temperature": 0.0,
+      "effort": 0.25,
+      "mean_acc": 0.4,
+      "pass_at_k": 0.4,
+      "maj_at_k": 0.4,
+      "avg_tokens": 1603.7,
+      "avg_turns": 2.23,
+      "tool_use_rate": 0.5333,
+      "truncated_rate": 0.3333,
+      "wall_time_s": 58.3
+    },
+    {
+      "benchmark": "aime25",
+      "env": "agentic_python",
+      "n": 30,
+      "num_samples": 1,
+      "max_tokens": 2048,
+      "temperature": 0.0,
+      "effort": 0.25,
+      "mean_acc": 0.5333,
+      "pass_at_k": 0.5333,
+      "maj_at_k": 0.5333,
+      "avg_tokens": 1551.8,
+      "avg_turns": 2.43,
+      "tool_use_rate": 0.5667,
+      "truncated_rate": 0.1667,
+      "wall_time_s": 68.5
+    },
+    {
+      "benchmark": "aime26",
+      "env": "agentic_python",
+      "n": 30,
+      "num_samples": 1,
+      "max_tokens": 2048,
+      "temperature": 0.0,
+      "effort": 0.25,
+      "mean_acc": 0.5333,
+      "pass_at_k": 0.5333,
+      "maj_at_k": 0.5333,
+      "avg_tokens": 1663.3,
+      "avg_turns": 2.33,
+      "tool_use_rate": 0.6,
+      "truncated_rate": 0.3333,
+      "wall_time_s": 68.8
+    }
+  ]
+}

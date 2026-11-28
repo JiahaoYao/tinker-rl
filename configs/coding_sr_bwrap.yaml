@@ -1,0 +1,38 @@
+# Single-Turn Sandboxed Coding RL (StableReinforce + bwrap unit/IO verifier)
+run_name: coding_sr_s60_bwrap_tok4096
+algo: stable_reinforce
+env: coding
+train_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/code/train
+train_datasets:
+  - codeforces
+  - leetcode
+online_curriculum: true
+eval_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/code/test
+eval_benchmarks:
+  - leetcode
+  - codeforces
+eval_limit: 30
+eval_max_tokens: 4096
+eval_concurrency: 12
+eval_every: 15
+
+steps: 60
+groups_per_step: 6
+group_size: 8
+max_tokens: 4096
+temperature: 1.0
+effort: 0.25
+
+optimizer: adam
+lr: 5.0e-5
+lr_schedule: cosine
+warmup_steps: 6
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+rank: 32
+
+num_workers: 12
+sync_every: 1
+max_staleness: 3
+seed: 42
+wandb_project: tinker-math-rl
