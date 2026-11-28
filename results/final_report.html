@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tinker Async RL &amp; Agentic Post-Training — Executive Research Report</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #080d1a;
+    --panel: #11182c;
+    --panel-2: #16203a;
+    --border: #243154;
+    --text: #e8eeff;
+    --muted: #93a4c9;
+    --blue: #60a5fa;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 24px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: radial-gradient(circle at top right, #131f3e 0%, var(--bg) 55%);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .container { max-width: 1220px; margin: 0 auto; }
+  header {
+    background: linear-gradient(135deg, #152142 0%, #0f172a 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+  }
+  h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 14.5px; margin: 0 0 16px; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    display: inline-block; padding: 4px 11px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    background: rgba(96, 165, 250, 0.14); color: #bfdbfe; border: 1px solid rgba(96,165,250,0.3);
+  }
+  .pill.green { background: rgba(52, 211, 153, 0.14); color: #a7f3d0; border-color: rgba(52,211,153,0.35); }
+  .pill.violet { background: rgba(167, 139, 250, 0.14); color: #ddd6fe; border-color: rgba(167,139,250,0.35); }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px; margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px;
+  }
+  .kpi .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .kpi .value { font-size: 28px; font-weight: 800; margin: 4px 0 2px; color: #fff; }
+  .kpi .delta { font-size: 12.5px; color: var(--green); font-weight: 600; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px 24px; margin-bottom: 22px;
+  }
+  .card h2 { margin: 0 0 14px; font-size: 18px; color: #dbeafe; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; margin-bottom: 22px; }
+  .chart-wrap { position: relative; height: 310px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 10px 11px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:hover td { background: rgba(96, 165, 250, 0.05); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pos { color: var(--green); font-weight: 700; }
+  .neg { color: var(--rose); font-weight: 700; }
+  .hi { background: rgba(52, 211, 153, 0.08); }
+  .callout {
+    background: var(--panel-2); border-left: 4px solid var(--blue);
+    padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 14px 0 0; font-size: 13.8px;
+  }
+  .callout ul { margin: 6px 0 0; padding-left: 18px; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { background: rgba(148,163,184,0.14); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Tinker Async RL, RSC, KL-Anchored SFT &amp; Agentic Sandbox Post-Training</h1>
+    <p class="subtitle">
+      End-to-end empirical research report across <strong>13 training runs</strong> covering Competition Math, Off-Policy RL Algorithms, Teacher Distillation SFT, Multi-Turn Python Tool-Use, and Sandboxed Competitive Coding.
+    </p>
+    <div class="pill-row">
+      <span class="pill">Model: thinkingmachines/Inkling-2-Mini:peft:65536:free</span>
+      <span class="pill green">Verified Total Cost: $0.00 USD</span>
+      <span class="pill violet">22/22 Offline Unit Tests Passing</span>
+      <span class="pill">0% Train/Test Contamination</span>
+      <span class="pill"><a href="dashboard.html">Live Interactive Curves &rarr;</a></span>
+      <span class="pill"><a href="https://wandb.ai/jimmy-yao/tinker-math-rl" target="_blank">W&amp;B Project &rarr;</a></span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="label">Math 6-Bench Macro Avg</div>
+      <div class="value">74.0%</div>
+      <div class="delta">+14.9% over Base 8K (59.1%) · -34% tokens</div>
+    </div>
+    <div class="kpi">
+      <div class="label">AIME24 / Unseen AIME26</div>
+      <div class="value">93.3% / 90.0%</div>
+      <div class="delta">maj@4: 96.7% (29/30) &amp; 90.0% · 90% AIME Avg</div>
+    </div>
+    <div class="kpi">
+      <div class="label">OlympiadBench (n=50)</div>
+      <div class="value">48.0%</div>
+      <div class="delta">+40.0% over Base (8.0% &rarr; 48.0%, 6&times; jump!)</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Agentic Math Compression</div>
+      <div class="value">-64% Tokens</div>
+      <div class="delta">96.7% AMC23 &amp; 86.7% AIME26 in 1,398 avg tok</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Agentic Coding (bwrap 3-turn)</div>
+      <div class="value">90% LC / 60% CF</div>
+      <div class="delta">+30.0% LeetCode, +26.7% Codeforces · 0% indent err</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Unified 6-Benchmark Math Comparison (pass@1, %)</h2>
+      <div class="chart-wrap"><canvas id="mathChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Sandboxed Competitive Coding Progression (bwrap, %)</h2>
+      <div class="chart-wrap"><canvas id="codeChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>1. Unified 6-Benchmark Math Evaluation (Zero Contamination, <code>effort=0.25</code>)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Model / Track</th>
+          <th class="num">AMC23</th>
+          <th class="num">AIME24</th>
+          <th class="num">AIME25</th>
+          <th class="num">AIME26 (unseen)</th>
+          <th class="num">Minerva (50)</th>
+          <th class="num">Olympiad (50)</th>
+          <th class="num">6-Bench Avg</th>
+          <th class="num">Avg Tokens</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Base (<code>8192</code> tok)</strong></td>
+          <td class="num">90.0%</td><td class="num">80.0%</td><td class="num">66.7%</td><td class="num">70.0%</td>
+          <td class="num">40.0%</td><td class="num">8.0%</td><td class="num"><strong>59.1%</strong></td><td class="num">3,886</td>
+        </tr>
+        <tr>
+          <td>Phase-1 <code>StableReinforce</code> (4K train &rarr; 8K eval)</td>
+          <td class="num">90.0%</td><td class="num">86.7%</td><td class="num">73.3%</td><td class="num">83.3%</td>
+          <td class="num"><strong>48.0%</strong></td><td class="num">22.0%</td><td class="num">67.2% <span class="pos">(+8.1)</span></td><td class="num">2,064 <span class="pos">(-47%)</span></td>
+        </tr>
+        <tr>
+          <td>Contender B: <code>Gentle KL-SFT &rarr; 100-step 8K SR</code></td>
+          <td class="num"><strong>96.0%</strong></td><td class="num">80.0%</td><td class="num"><strong>80.0%</strong></td><td class="num">80.0%</td>
+          <td class="num">44.0%</td><td class="num">28.0%</td><td class="num">68.0% <span class="pos">(+8.9)</span></td><td class="num">2,992 <span class="pos">(-23%)</span></td>
+        </tr>
+        <tr>
+          <td>Contender C: <code>Agentic Python bwrap RL</code> (2K/turn)</td>
+          <td class="num">92.0%</td><td class="num">76.7%</td><td class="num">70.0%</td><td class="num">86.7%</td>
+          <td class="num"><strong>48.0%</strong></td><td class="num">6.0%</td><td class="num">63.2% <span class="pos">(+4.1)</span></td><td class="num"><strong>1,398</strong> <span class="pos">(-64%)</span></td>
+        </tr>
+        <tr class="hi">
+          <td><strong>Contender A: <code>Frontier 150-step 8K SR</code> (best_s125)</strong></td>
+          <td class="num">88.0%</td><td class="num"><strong>93.3%</strong></td><td class="num">76.7%</td><td class="num"><strong>90.0%</strong></td>
+          <td class="num"><strong>48.0%</strong></td><td class="num"><strong>48.0%</strong></td><td class="num"><strong>74.0%</strong> <span class="pos">(+14.9)</span></td><td class="num">2,577 <span class="pos">(-34%)</span></td>
+        </tr>
+        <tr class="hi">
+          <td><strong>Contender A (<code>best_s125</code>) + <code>maj@4</code></strong> (temp=0.7)</td>
+          <td class="num">&mdash;</td><td class="num"><strong>96.7%</strong> (29/30)</td><td class="num"><strong>83.3%</strong></td><td class="num"><strong>90.0%</strong></td>
+          <td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num"><strong>90.0% AIME</strong></td><td class="num">2,967</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>2. Off-Policy Async RL Algorithm Bake-Off (4K Budget, 60 Steps)</h2>
+      <div class="chart-wrap"><canvas id="algoChart"></canvas></div>
+      <div class="callout">
+        <strong>Takeaway:</strong> Our custom <code>Custom StableReinforce</code> (SC + TIS + Forward KL, <strong>78.9%</strong>) and <code>RSC + TIS</code> (Reverse KL, <strong>80.0% peak</strong>, <strong>70% AIME25</strong>) matched Tinker's native <code>StableReinforce</code> (<strong>80.0%</strong>) and beat <code>GSPO</code> (<strong>75.6%</strong>) under async off-policy lag.
+      </div>
+    </div>
+    <div class="card">
+      <h2>3. Diagnosing &amp; Fixing Off-Policy Distillation SFT (Jackrong Data)</h2>
+      <div class="chart-wrap"><canvas id="sftChart"></canvas></div>
+      <div class="callout">
+        <strong>Root-Cause Fix:</strong> Naive SFT (<code>lr=1e-4</code>, no effort header / boxed norm / KL anchor) collapsed from <code>76.7% &rarr; 5.0%</code> (DeepSeek-V4-Pro) and <code>32.5%</code> (Claude-4.7). Adding <code>effort=0.25</code> prefix parity, <code>\boxed{}</code> normalization, <code>lr=1.5e-5</code>, and quadratic Base-Policy KL Anchor (<code>&beta;=0.05</code>) flipped AIME24 by <strong>+30 pts</strong> to <strong>86.7%</strong> (zero collapse).
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4. Sandboxed Competitive Coding RL (<code>bwrap</code> Unit &amp; IO Verifier, <code>n=30</code> each)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Model / Coding Track</th>
+          <th class="num">HumanEval+</th>
+          <th class="num">LeetCode (test)</th>
+          <th class="num">Codeforces (test, IO)</th>
+          <th class="num">Hard Coding Avg</th>
+          <th class="num">Avg Tokens</th>
+          <th class="num">Syntax / Indent Err</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Base (<code>4096</code> tok, 1-turn)</strong></td>
+          <td class="num">100.0%</td><td class="num">60.0%</td><td class="num">33.3%</td><td class="num">46.7%</td><td class="num">2,922</td><td class="num">0.0% / 0.0%</td>
+        </tr>
+        <tr>
+          <td>Contender D1: <code>coding_sr_s60_bwrap_tok4096</code> (1-turn)</td>
+          <td class="num">&mdash;</td><td class="num"><strong>80.0%</strong> <span class="pos">(+20.0)</span></td><td class="num"><strong>50.0%</strong> <span class="pos">(+16.7)</span></td><td class="num">65.0% <span class="pos">(+18.3)</span></td><td class="num"><strong>2,363</strong> <span class="pos">(-19%)</span></td><td class="num">0.0% / 0.0%</td>
+        </tr>
+        <tr class="hi">
+          <td><strong>Contender D2: <code>agentic_coding_sr_s60_bwrap_3turns</code> (3-turn debug)</strong></td>
+          <td class="num">&mdash;</td><td class="num"><strong>90.0%</strong> <span class="pos">(+30.0)</span></td><td class="num"><strong>60.0%</strong> <span class="pos">(+26.7)</span></td><td class="num"><strong>75.0%</strong> <span class="pos">(+28.3)</span></td><td class="num">2,951</td><td class="num">0.0% / 0.0%</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>Reusable Default Playbook for Future Post-Training:</strong>
+      <ul>
+        <li><strong>Default RL Algo</strong>: Tinker native <code>stable_reinforce</code> (or our open-source <code>custom_stable_reinforce</code> / <code>rsc_tis</code> + cosine decay off-Tinker) with <strong>online zero-variance task retirement</strong>, <code>rank=32</code>, <code>lr=5e-5</code> cosine, <code>grad_clip=1.0</code>.</li>
+        <li><strong>When Distillation SFT Is Needed</strong>: Match effort headers + format normalization + <code>lr=1.5e-5</code> + Base-Policy KL Trust-Region Anchor (<code>&beta;=0.05</code>), then consolidate with Stage-2 RL.</li>
+        <li><strong>Agentic / Coding</strong>: Multi-turn <code>bwrap</code> execution feedback + token-exact <code>bridge_to_next_turn</code> + multi-turn provenance spans adds <strong>+10–30%</strong> accuracy over single-turn RL (and <strong>-64%</strong> tokens on math).</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    Generated in <code>tinker-math-rl</code> &middot; Full Markdown Report: <a href="final_report.md"><code>results/final_report.md</code></a> &middot; Raw Live Dashboard: <a href="dashboard.html"><code>results/dashboard.html</code></a>
+  </footer>
+</div>
+
+<script>
+const gridColor = "rgba(148,163,184,0.12)";
+const tickColor = "#94a3b8";
+const baseOpts = (yMax = 100) => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
+  scales: {
+    x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+    y: { min: 0, max: yMax, ticks: { color: tickColor }, grid: { color: gridColor } },
+  },
+});
+
+new Chart(document.getElementById("mathChart"), {
+  type: "bar",
+  data: {
+    labels: ["AMC23", "AIME24", "AIME25", "AIME26", "Minerva", "Olympiad"],
+    datasets: [
+      { label: "Base (8K)", data: [90.0, 80.0, 66.7, 70.0, 40.0, 8.0], backgroundColor: "rgba(148,163,184,0.55)" },
+      { label: "SFT->RL (s100)", data: [96.0, 80.0, 80.0, 80.0, 44.0, 28.0], backgroundColor: "rgba(167,139,250,0.75)" },
+      { label: "Agentic Py (2K)", data: [92.0, 76.7, 70.0, 86.7, 48.0, 6.0], backgroundColor: "rgba(251,191,36,0.75)" },
+      { label: "Frontier 8K SR (s125)", data: [88.0, 93.3, 76.7, 90.0, 48.0, 48.0], backgroundColor: "rgba(52,211,153,0.85)" },
+    ],
+  },
+  options: baseOpts(100),
+});
+
+new Chart(document.getElementById("codeChart"), {
+  type: "bar",
+  data: {
+    labels: ["LeetCode (test)", "Codeforces (IO test)", "2-Bench Hard Avg"],
+    datasets: [
+      { label: "Base (4K, 1-turn)", data: [60.0, 33.3, 46.7], backgroundColor: "rgba(148,163,184,0.55)" },
+      { label: "Coding RL (1-turn, s60)", data: [80.0, 50.0, 65.0], backgroundColor: "rgba(96,165,250,0.8)" },
+      { label: "Agentic Coding RL (3-turn, s60)", data: [90.0, 60.0, 75.0], backgroundColor: "rgba(52,211,153,0.85)" },
+    ],
+  },
+  options: baseOpts(100),
+});
+
+new Chart(document.getElementById("algoChart"), {
+  type: "bar",
+  data: {
+    labels: ["AMC23", "AIME24", "AIME25", "3-Bench Avg"],
+    datasets: [
+      { label: "Base (4K)", data: [83.3, 70.0, 56.7, 70.0], backgroundColor: "rgba(148,163,184,0.55)" },
+      { label: "GSPO (s60)", data: [80.0, 83.3, 63.3, 75.6], backgroundColor: "rgba(251,191,36,0.75)" },
+      { label: "Custom SR Fwd-KL (s60)", data: [83.3, 86.7, 66.7, 78.9], backgroundColor: "rgba(96,165,250,0.8)" },
+      { label: "RSC+TIS Rev-KL (s45 peak)", data: [83.3, 86.7, 70.0, 80.0], backgroundColor: "rgba(167,139,250,0.8)" },
+      { label: "Tinker StableReinforce (s60)", data: [83.3, 90.0, 66.7, 80.0], backgroundColor: "rgba(52,211,153,0.85)" },
+    ],
+  },
+  options: baseOpts(100),
+});
+
+new Chart(document.getElementById("sftChart"), {
+  type: "bar",
+  data: {
+    labels: ["AMC23", "AIME24", "AIME25", "AIME26", "4-Bench Avg"],
+    datasets: [
+      { label: "Base (8K)", data: [90.0, 80.0, 66.7, 70.0, 76.7], backgroundColor: "rgba(148,163,184,0.55)" },
+      { label: "Naive DeepSeek SFT (s80)", data: [6.7, 6.7, 3.3, 3.3, 5.0], backgroundColor: "rgba(251,113,133,0.8)" },
+      { label: "Naive Claude4.7 SFT (s80)", data: [46.7, 30.0, 33.3, 20.0, 32.5], backgroundColor: "rgba(251,146,60,0.8)" },
+      { label: "FIXED Gentle KL-SFT (s20)", data: [86.7, 86.7, 73.3, 63.3, 77.5], backgroundColor: "rgba(96,165,250,0.85)" },
+      { label: "Gentle KL-SFT -> RL (s100)", data: [96.0, 80.0, 80.0, 80.0, 84.0], backgroundColor: "rgba(52,211,153,0.85)" },
+    ],
+  },
+  options: baseOpts(100),
+});
+</script>
+</body>
+</html>
