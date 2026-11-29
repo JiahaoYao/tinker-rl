@@ -1,0 +1,169 @@
+{
+  "label": "base_inkling2_mini_phase3_complete",
+  "model_path": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "math_6bench_avg": 0.6245,
+  "code_hard_1t_avg": 0.4833,
+  "code_hard_native4t_avg": 0.5666,
+  "swe_hard_acc": 0.4,
+  "benchmarks": {
+    "leetcode_native4t": {
+      "benchmark": "leetcode_native4t",
+      "n": 30,
+      "effort": 0.2,
+      "max_turns": 4,
+      "mean_acc": 0.8,
+      "avg_tokens": 2828.7,
+      "avg_turns": 2.33,
+      "truncated_rate": 0.3,
+      "elapsed_s": 110.8,
+      "tool_valid_rate": 0.9583
+    },
+    "codeforces_native4t": {
+      "benchmark": "codeforces_native4t",
+      "n": 30,
+      "effort": 0.2,
+      "max_turns": 4,
+      "mean_acc": 0.3333,
+      "avg_tokens": 3383.4,
+      "avg_turns": 2.3,
+      "truncated_rate": 0.4333,
+      "elapsed_s": 157.6,
+      "tool_valid_rate": 0.975
+    },
+    "bigcodebench_hard_native4t": {
+      "benchmark": "bigcodebench_hard_native4t",
+      "n": 40,
+      "effort": 0.2,
+      "max_turns": 4,
+      "mean_acc": 0.25,
+      "avg_tokens": 1020.2,
+      "avg_turns": 3.5,
+      "truncated_rate": 0.0,
+      "elapsed_s": 89.6,
+      "tool_valid_rate": 0.9854
+    },
+    "math_amc23": {
+      "benchmark": "math_amc23",
+      "n": 50,
+      "effort": 0.2,
+      "mean_acc": 0.92,
+      "avg_tokens": 2148.3,
+      "truncated_rate": 0.06
+    },
+    "math_aime24": {
+      "benchmark": "math_aime24",
+      "n": 30,
+      "effort": 0.2,
+      "mean_acc": 0.8667,
+      "avg_tokens": 3419.5,
+      "truncated_rate": 0.1333
+    },
+    "math_aime25": {
+      "benchmark": "math_aime25",
+      "n": 30,
+      "effort": 0.2,
+      "mean_acc": 0.7333,
+      "avg_tokens": 4120.3,
+      "truncated_rate": 0.2333
+    },
+    "math_aime26": {
+      "benchmark": "math_aime26",
+      "n": 30,
+      "effort": 0.2,
+      "mean_acc": 0.7667,
+      "avg_tokens": 4094.1,
+      "truncated_rate": 0.2333
+    },
+    "math_minerva": {
+      "benchmark": "math_minerva",
+      "n": 50,
+      "effort": 0.2,
+      "mean_acc": 0.4,
+      "avg_tokens": 899.4,
+      "truncated_rate": 0.0
+    },
+    "math_olympiad_bench": {
+      "benchmark": "math_olympiad_bench",
+      "n": 50,
+      "effort": 0.2,
+      "mean_acc": 0.06,
+      "avg_tokens": 7718.6,
+      "truncated_rate": 0.88
+    },
+    "ifeval_eff00": {
+      "benchmark": "ifeval_eff00",
+      "n": 60,
+      "effort": 0.0,
+      "max_turns": 1,
+      "mean_acc": 0.85,
+      "avg_tokens": 454.5,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.05,
+      "elapsed_s": 37.8
+    },
+    "ifeval_eff02": {
+      "benchmark": "ifeval_eff02",
+      "n": 60,
+      "effort": 0.2,
+      "max_turns": 1,
+      "mean_acc": 0.8833,
+      "avg_tokens": 463.4,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0,
+      "elapsed_s": 102.2
+    },
+    "gsm8k_eff00": {
+      "benchmark": "gsm8k_eff00",
+      "n": 60,
+      "effort": 0.0,
+      "mean_acc": 0.9833,
+      "avg_tokens": 348.4,
+      "truncated_rate": 0.0
+    },
+    "swe_hard_heldout": {
+      "benchmark": "swe_hard_heldout",
+      "n": 40,
+      "effort": 0.2,
+      "max_turns": 8,
+      "mean_acc": 0.4,
+      "avg_tokens": 1186.5,
+      "avg_turns": 7.38,
+      "tool_valid_rate": 1.0
+    },
+    "humanevalplus_eff02": {
+      "benchmark": "humanevalplus_eff02",
+      "n": 50,
+      "effort": 0.2,
+      "mean_acc": 0.92,
+      "avg_tokens": 470.0
+    },
+    "humanevalplus_eff00": {
+      "benchmark": "humanevalplus_eff00",
+      "n": 50,
+      "effort": 0.0,
+      "mean_acc": 0.84,
+      "avg_tokens": 650.0
+    },
+    "leetcode_1t": {
+      "benchmark": "leetcode_1t",
+      "n": 30,
+      "effort": 0.2,
+      "mean_acc": 0.6333,
+      "avg_tokens": 2486.0
+    },
+    "codeforces_1t": {
+      "benchmark": "codeforces_1t",
+      "n": 30,
+      "effort": 0.2,
+      "mean_acc": 0.3333,
+      "avg_tokens": 3085.0
+    },
+    "bigcodebench_hard_1t": {
+      "benchmark": "bigcodebench_hard_1t",
+      "n": 40,
+      "effort": 0.2,
+      "mean_acc": 0.2,
+      "avg_tokens": 1279.0
+    }
+  }
+}

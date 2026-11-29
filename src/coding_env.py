@@ -29,6 +29,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from agentic_tools import (
+    NATIVE_CODING_TOOL_SCHEMAS,
+    WorkspaceSandbox,
+    parse_inkling_turn,
+)
 from math_grader import strip_thinking
 from sandbox import PythonSandbox
 
@@ -194,6 +199,28 @@ def _run_discovered_tests():
             _sys.exit(1)
 
 _run_discovered_tests()
+"""
+
+# Runner for unittest.TestCase suites (e.g. BigCodeBench / BigCodeBench-Hard).
+_UNITTEST_SUITE_RUNNER = """
+import sys as _sys
+import unittest as _unittest
+
+def _run_discovered_unittest_cases():
+    _loader = _unittest.TestLoader()
+    _suite = _unittest.TestSuite()
+    _g = globals()
+    for _name, _obj in list(_g.items()):
+        if isinstance(_obj, type) and issubclass(_obj, _unittest.TestCase) and _obj is not _unittest.TestCase:
+            _suite.addTests(_loader.loadTestsFromTestCase(_obj))
+    if _suite.countTestCases() == 0:
+        raise RuntimeError("No unittest.TestCase methods discovered in test harness")
+    _runner = _unittest.TextTestRunner(stream=_sys.stderr, verbosity=2)
+    _res = _runner.run(_suite)
+    if not _res.wasSuccessful() or _res.testsRun == 0:
+        _sys.exit(1)
+
+_run_discovered_unittest_cases()
 """
 
 
@@ -664,9 +691,20 @@ async def grade_code_solution(
         ):
             test_code = f"{test_code}\n\ncheck({entry_point})\n"
 
+        has_unittest_case = bool(
+            re.search(r"^\s*class\s+\w+\s*\([^)]*TestCase[^)]*\)\s*:", test_code, flags=re.MULTILINE)
+        )
         has_def_tests = bool(re.search(r"^\s*def\s+test_", test_code, flags=re.MULTILINE))
         uses_pytest = "pytest" in test_code
-        if has_def_tests and uses_pytest:
+        if has_unittest_case:
+            # Strip trailing `if __name__ == "__main__": unittest.main()` if present so our
+            # deterministic runner verifies testsRun > 0 and exits non-zero on failure.
+            test_code = clean_main_block(test_code)
+            use_pytest = False
+            test_kind = "unittest"
+            preamble = "import os\nos.environ.setdefault('MPLBACKEND', 'Agg')\n" + preamble
+            test_code = f"{test_code}\n{_UNITTEST_SUITE_RUNNER}"
+        elif has_def_tests and uses_pytest:
             use_pytest = True
             test_kind = "pytest"
         elif has_def_tests:
@@ -858,6 +896,172 @@ class CodingMultiTurnEnv:
         return next_msgs, 0.0, False, info
 
 
+class NativeToolCodingEnv:
+    """Multi-turn native Inkling tool-calling coding environment (`write_file`, `edit_file`, `run_shell`).
+
+    Supports Codeforces, LeetCode, HumanEval+, and BigCodeBench-Hard across up to 4–5 turns:
+      - Agent writes/edits `solution.py` in an isolated temp workspace and may test its own
+        examples via `run_shell` (inside `bwrap --unshare-net`).
+      - Hidden tests are NEVER placed inside the agent workspace; grading runs strictly on
+        the agent's `solution.py` (or final fenced Python fallback) against untouched hidden tests.
+    """
+
+    def __init__(
+        self,
+        sandbox: PythonSandbox | None = None,
+        *,
+        max_turns: int = 5,
+        timeout_s: float = 10.0,
+        max_memory_mb: int = 2048,
+        max_concurrent: int = 12,
+        shell_timeout_s: float = 12.0,
+        partial_credit: bool = False,
+        max_io_tests: int = 15,
+    ) -> None:
+        self.sandbox = sandbox or PythonSandbox(
+            timeout_s=timeout_s,
+            max_memory_mb=max_memory_mb,
+            max_concurrent=max_concurrent,
+        )
+        self.max_turns = max_turns
+        self.shell_timeout_s = shell_timeout_s
+        self.partial_credit = partial_credit
+        self.max_io_tests = max_io_tests
+        self._sem = asyncio.Semaphore(max_concurrent)
+        self._workspaces: dict[str, WorkspaceSandbox] = {}
+
+    def tool_schemas(self, task: dict[str, Any]) -> list[dict[str, Any]]:
+        return [json.loads(json.dumps(s)) for s in NATIVE_CODING_TOOL_SCHEMAS]
+
+    def max_turns_for(self, task: dict[str, Any]) -> int:
+        return self.max_turns
+
+    def _ep_key(self, task: dict[str, Any]) -> str:
+        return str(task.get("_episode_id") or task.get("task_id") or "default")
+
+    def _get_or_create_workspace(self, task: dict[str, Any]) -> WorkspaceSandbox:
+        key = self._ep_key(task)
+        ws = self._workspaces.get(key)
+        if ws is None:
+            starter = str(task.get("code_prompt") or "")
+            if not starter.strip():
+                starter = "# Write your complete Python 3 solution here.\n"
+            ws = WorkspaceSandbox(
+                files={"solution.py": starter},
+                shell_timeout_s=self.shell_timeout_s,
+                max_output_chars=2400,
+                allowed_tools=("write_file", "edit_file", "run_shell"),
+                semaphore=self._sem,
+            )
+            self._workspaces[key] = ws
+        return ws
+
+    def cleanup(self, task_id: str) -> None:
+        ws = self._workspaces.pop(task_id, None)
+        if ws is not None:
+            ws.cleanup()
+
+    def initial_messages(self, task: dict[str, Any]) -> list[dict[str, str]]:
+        # Ensure workspace is initialized upfront
+        self._get_or_create_workspace(task)
+        problem = str(task["problem"]).strip()
+        is_io = _is_io_task(task)
+        io_note = (
+            "Write a complete stdin/stdout Python 3 program in `solution.py`."
+            if is_io
+            else "Write the complete Python 3 implementation (including all required imports and function/class definitions) in `solution.py`."
+        )
+        prompt = (
+            f"{problem}\n\n"
+            "You have native coding tools: `write_file`, `edit_file`, and `run_shell`.\n"
+            f"1. {io_note}\n"
+            "2. Use `run_shell` (e.g. `python -c ...` or `python solution.py`) to test edge cases and verify correctness.\n"
+            "3. When your solution in `solution.py` is verified and ready for final grading, reply briefly in text without calling any tool."
+        )
+        return [{"role": "user", "content": prompt}]
+
+    async def _grade_workspace(
+        self, task: dict[str, Any], ws: WorkspaceSandbox, decoded_turn: str = ""
+    ) -> tuple[float, dict[str, Any]]:
+        sol_path = ws.root / "solution.py"
+        code: str | None = None
+        if sol_path.exists():
+            raw_sol = sol_path.read_text(encoding="utf-8")
+            # Use solution.py if modified from starter or contains actual definitions/code
+            starter = str(task.get("code_prompt") or "# Write your complete Python 3 solution here.\n")
+            if raw_sol.strip() and raw_sol != starter:
+                code = raw_sol
+        if not code:
+            code = extract_python_code(decoded_turn)
+
+        grade = await grade_code_solution(
+            code,
+            task,
+            self.sandbox,
+            partial_credit=self.partial_credit,
+            max_io_tests=self.max_io_tests,
+        )
+        info = grade.to_info()
+        info.update(ws.stats.to_dict())
+
+        has_bad_tool = (ws.stats.malformed_json > 0) or (ws.stats.unknown_tool > 0)
+        if grade.passed:
+            reward = 1.0
+        else:
+            reward = -0.1 if has_bad_tool else float(grade.reward)
+        info["reward"] = reward
+        return reward, info
+
+    async def finalize_async(self, task: dict[str, Any]) -> tuple[float, dict[str, Any]]:
+        ws = self._get_or_create_workspace(task)
+        return await self._grade_workspace(task, ws, "")
+
+    async def step_async(
+        self, task: dict[str, Any], decoded_turn: str, turn_idx: int
+    ) -> tuple[list[dict[str, str]] | None, float, bool, dict[str, Any]]:
+        ws = self._get_or_create_workspace(task)
+        parsed = parse_inkling_turn(decoded_turn)
+        is_last_turn = (turn_idx + 1) >= self.max_turns
+
+        if parsed.tool_calls:
+            tool_msgs: list[dict[str, str]] = []
+            for call in parsed.tool_calls:
+                out, _ok = await ws.execute_tool(call)
+                tool_msgs.append(
+                    {
+                        "role": "tool",
+                        "name": call.name or "unknown",
+                        "content": out,
+                    }
+                )
+            if not is_last_turn:
+                return tool_msgs, 0.0, False, {
+                    "turn_idx": turn_idx,
+                    **ws.stats.to_dict(),
+                }
+
+        reward, info = await self._grade_workspace(task, ws, decoded_turn)
+        info["turn_idx"] = turn_idx
+        return None, reward, True, info
+
+    def step(
+        self, task: dict[str, Any], decoded_turn: str, turn_idx: int
+    ) -> tuple[list[dict[str, str]] | None, float, bool, dict[str, Any]]:
+        return asyncio.run(self.step_async(task, decoded_turn, turn_idx))
+
+
+def _load_rows_from_path(p: Path) -> list[dict[str, Any]]:
+    if p.suffix == ".jsonl":
+        rows: list[dict[str, Any]] = []
+        with p.open("r", encoding="utf-8") as f:
+            for line in f:
+                s = line.strip()
+                if s:
+                    rows.append(json.loads(s))
+        return rows
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
 def load_code_tasks(
     data_dir: Path,
     datasets: list[str],
@@ -865,17 +1069,23 @@ def load_code_tasks(
     dedup: bool = True,
     inject_missing_signatures: bool = True,
 ) -> list[dict[str, Any]]:
-    """Load and normalize coding RL tasks from `data/code/{train,test}/{name}.json`."""
+    """Load and normalize coding RL tasks from `data/code/{train,test}/{name}.{json,jsonl}`."""
     tasks: list[dict[str, Any]] = []
     seen_prefix: set[str] = set()
 
     for name in datasets:
-        p = data_dir / f"{name}.json"
+        p = Path(name) if Path(name).is_absolute() and Path(name).exists() else data_dir / f"{name}.json"
         if not p.exists():
-            raise FileNotFoundError(f"Coding dataset not found: {p}")
-        rows = json.loads(p.read_text(encoding="utf-8"))
+            alt = data_dir / f"{name}.jsonl"
+            if alt.exists():
+                p = alt
+            elif (data_dir / name).exists():
+                p = data_dir / name
+            else:
+                raise FileNotFoundError(f"Coding dataset not found: {p} (or {alt})")
+        rows = _load_rows_from_path(p)
         for i, row in enumerate(rows):
-            prob = row.get("problem") or row.get("prompt")
+            prob = row.get("problem") or row.get("instruct_prompt") or row.get("prompt")
             tests = row.get("tests") if "tests" in row else row.get("test_cases", row.get("test"))
             if not prob or tests is None:
                 continue
@@ -894,12 +1104,16 @@ def load_code_tasks(
                 seen_prefix.add(key)
 
             task_item: dict[str, Any] = {
-                "task_id": f"{name}_{i}",
-                "source": name,
+                "task_id": str(row.get("task_id") or f"{name}_{i}"),
+                "source": str(row.get("source") or name),
                 "problem": prob_str,
                 "tests": tests,
             }
             if row.get("entry_point"):
                 task_item["entry_point"] = row["entry_point"]
+            if row.get("code_prompt"):
+                task_item["code_prompt"] = row["code_prompt"]
+            if row.get("canonical_solution"):
+                task_item["canonical_solution"] = row["canonical_solution"]
             tasks.append(task_item)
     return tasks

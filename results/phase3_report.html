@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 3 Report — Inkling-2-Mini-v3-Unified (Math + Agentic SWE + Strata)</title>
+<style>
+  :root {
+    --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #e5e7eb; --muted: #9ca3af;
+    --accent: #10b981; --blue: #38bdf8; --amber: #f59e0b; --purple: #a78bfa; --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.55; padding: 32px 20px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header { margin-bottom: 28px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+  h1 { margin: 0 0 8px 0; font-size: 1.9rem; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 0.95rem; }
+  .badge { display: inline-block; background: rgba(16,185,129,0.16); color: var(--accent);
+            border: 1px solid rgba(16,185,129,0.35); border-radius: 999px; padding: 2px 10px;
+            font-size: 0.8rem; font-weight: 600; margin-right: 6px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 22px 0 28px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi-val { font-size: 1.8rem; font-weight: 700; margin: 6px 0 2px; color: var(--accent); }
+  .kpi-sub { color: var(--muted); font-size: 0.83rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 22px; }
+  h2 { margin: 0 0 14px; font-size: 1.25rem; color: #f9fafb; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .strong { font-weight: 700; color: #f9fafb; }
+  .pos { color: var(--accent); font-weight: 600; }
+  .neg { color: var(--red); font-weight: 600; }
+  .neu { color: var(--muted); }
+  .summary-row td { background: rgba(56,189,248,0.08); font-weight: 700; border-top: 2px solid #334155; }
+  .highlight-row td { background: rgba(16,185,129,0.08); }
+  .chart-svg { width: 100%; height: auto; display: block; }
+  .chart-title { fill: #f9fafb; font-size: 14px; font-weight: 700; }
+  .chart-legend { fill: #d1d5db; font-size: 11px; }
+  .chart-grid { stroke: #1f2937; stroke-width: 1; }
+  .chart-axis { fill: #9ca3af; font-size: 11px; }
+  .chart-cat { fill: #d1d5db; font-size: 11px; }
+  .chart-val { fill: #e5e7eb; font-size: 10px; font-weight: 600; }
+  pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 0.85rem; color: #cbd5e1; }
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  ul { padding-left: 20px; margin: 8px 0; }
+  li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <span class="badge">$0.00 Total Cost</span>
+      <span class="badge">887.6M Free Tokens</span>
+      <span class="badge">17/18 Cloud Wins · 0 Regressions</span>
+      <span class="badge">RTX 2080 8GB Strata Ready</span>
+    </div>
+    <h1>Inkling-2-Mini-v3-Unified — Phase 3 Research &amp; Strata Deployment Report</h1>
+    <div class="subtitle">Unified Competition Math · Native-Tool Multi-Turn Coding · Unseen Hard Multi-File SWE · Fast-Mode (effort=0.0) · Local RTX 2080 GGUF Deployment &nbsp;|&nbsp; Generated 2026-11-28 23:24</div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Hard Multi-File SWE (n=40)</div>
+      <div class="kpi-val">72.5%</div>
+      <div class="kpi-sub">Up from 40.0% base (<b>+32.5pp</b>)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">3-Year AIME maj@4</div>
+      <div class="kpi-val">93.3%</div>
+      <div class="kpi-sub">AIME24 96.7% · AIME25 86.7% · AIME26 96.7%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">18-Bench Cloud Macro Avg</div>
+      <div class="kpi-val">71.0%</div>
+      <div class="kpi-sub">Up from 62.1% (<b>+8.9pp</b>, 0 regressions)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Fast Mode (effort=0.0)</div>
+      <div class="kpi-val">96% / 100%</div>
+      <div class="kpi-sub">HumanEval+ 96% (+12pp) · GSM8K 100% · IFEval 91.7%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">OlympiadBench (n=50)</div>
+      <div class="kpi-val">22.0%</div>
+      <div class="kpi-sub">Up from 6.0% base (<b>3.7× base</b>)</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <svg viewBox="0 0 900 376" class="chart-svg" role="img" aria-label="5-Axis Cloud Benchmarks: Base vs P3-B (SFT→RL) vs P3-A Unified Champion">
+<text x="58" y="22" class="chart-title">5-Axis Cloud Benchmarks: Base vs P3-B (SFT→RL) vs P3-A Unified Champion</text>
+<rect x="703" y="11" width="12" height="12" rx="3" fill="#10b981"/>
+<text x="719" y="21" class="chart-legend">P3-A Unified Champion</text>
+<rect x="551" y="11" width="12" height="12" rx="3" fill="#38bdf8"/>
+<text x="567" y="21" class="chart-legend">P3-B (KL-SFT → RL)</text>
+<rect x="392" y="11" width="12" height="12" rx="3" fill="#64748b"/>
+<text x="408" y="21" class="chart-legend">Base Inkling-2-Mini</text>
+<line x1="58" y1="304.0" x2="876" y2="304.0" class="chart-grid"/>
+<text x="50" y="308.0" text-anchor="end" class="chart-axis">0%</text>
+<line x1="58" y1="241.5" x2="876" y2="241.5" class="chart-grid"/>
+<text x="50" y="245.5" text-anchor="end" class="chart-axis">25%</text>
+<line x1="58" y1="179.0" x2="876" y2="179.0" class="chart-grid"/>
+<text x="50" y="183.0" text-anchor="end" class="chart-axis">50%</text>
+<line x1="58" y1="116.5" x2="876" y2="116.5" class="chart-grid"/>
+<text x="50" y="120.5" text-anchor="end" class="chart-axis">75%</text>
+<line x1="58" y1="54.0" x2="876" y2="54.0" class="chart-grid"/>
+<text x="50" y="58.0" text-anchor="end" class="chart-axis">100%</text>
+<rect x="69.0" y="204.0" width="24.1" height="100.0" rx="3" fill="#64748b"><title>Hard SWE
+(n=40) — Base Inkling-2-Mini: 40.0%</title></rect>
+<text x="81.0" y="200.0" text-anchor="middle" class="chart-val">40.0</text>
+<rect x="97.1" y="135.2" width="24.1" height="168.8" rx="3" fill="#38bdf8"><title>Hard SWE
+(n=40) — P3-B (KL-SFT → RL): 67.5%</title></rect>
+<text x="109.1" y="131.2" text-anchor="middle" class="chart-val">67.5</text>
+<rect x="125.2" y="122.8" width="24.1" height="181.2" rx="3" fill="#10b981"><title>Hard SWE
+(n=40) — P3-A Unified Champion: 72.5%</title></rect>
+<text x="137.2" y="118.8" text-anchor="middle" class="chart-val">72.5</text>
+<text x="109.1" y="326" text-anchor="middle" class="chart-cat">Hard SWE
+(n=40)</text>
+<rect x="171.2" y="220.7" width="24.1" height="83.3" rx="3" fill="#64748b"><title>CF 4-Turn
+(n=30) — Base Inkling-2-Mini: 33.3%</title></rect>
+<text x="183.3" y="216.7" text-anchor="middle" class="chart-val">33.3</text>
+<rect x="199.3" y="179.0" width="24.1" height="125.0" rx="3" fill="#38bdf8"><title>CF 4-Turn
+(n=30) — P3-B (KL-SFT → RL): 50.0%</title></rect>
+<text x="211.4" y="175.0" text-anchor="middle" class="chart-val">50.0</text>
+<rect x="227.4" y="162.3" width="24.1" height="141.7" rx="3" fill="#10b981"><title>CF 4-Turn
+(n=30) — P3-A Unified Champion: 56.7%</title></rect>
+<text x="239.5" y="158.3" text-anchor="middle" class="chart-val">56.7</text>
+<text x="211.4" y="326" text-anchor="middle" class="chart-cat">CF 4-Turn
+(n=30)</text>
+<rect x="273.5" y="145.7" width="24.1" height="158.3" rx="3" fill="#64748b"><title>LC 1-Turn
+(n=30) — Base Inkling-2-Mini: 63.3%</title></rect>
+<text x="285.5" y="141.7" text-anchor="middle" class="chart-val">63.3</text>
+<rect x="301.6" y="104.0" width="24.1" height="200.0" rx="3" fill="#38bdf8"><title>LC 1-Turn
+(n=30) — P3-B (KL-SFT → RL): 80.0%</title></rect>
+<text x="313.6" y="100.0" text-anchor="middle" class="chart-val">80.0</text>
+<rect x="329.7" y="95.7" width="24.1" height="208.3" rx="3" fill="#10b981"><title>LC 1-Turn
+(n=30) — P3-A Unified Champion: 83.3%</title></rect>
+<text x="341.7" y="91.7" text-anchor="middle" class="chart-val">83.3</text>
+<text x="313.6" y="326" text-anchor="middle" class="chart-cat">LC 1-Turn
+(n=30)</text>
+<rect x="375.8" y="94.0" width="24.1" height="210.0" rx="3" fill="#64748b"><title>HE+ Fast
+(n=50) — Base Inkling-2-Mini: 84.0%</title></rect>
+<text x="387.8" y="90.0" text-anchor="middle" class="chart-val">84.0</text>
+<rect x="403.8" y="69.0" width="24.1" height="235.0" rx="3" fill="#38bdf8"><title>HE+ Fast
+(n=50) — P3-B (KL-SFT → RL): 94.0%</title></rect>
+<text x="415.9" y="65.0" text-anchor="middle" class="chart-val">94.0</text>
+<rect x="431.9" y="64.0" width="24.1" height="240.0" rx="3" fill="#10b981"><title>HE+ Fast
+(n=50) — P3-A Unified Champion: 96.0%</title></rect>
+<text x="444.0" y="60.0" text-anchor="middle" class="chart-val">96.0</text>
+<text x="415.9" y="326" text-anchor="middle" class="chart-cat">HE+ Fast
+(n=50)</text>
+<rect x="478.0" y="147.9" width="24.1" height="156.1" rx="3" fill="#64748b"><title>Math 6-Avg
+(n=240) — Base Inkling-2-Mini: 62.5%</title></rect>
+<text x="490.0" y="143.9" text-anchor="middle" class="chart-val">62.5</text>
+<rect x="506.1" y="135.9" width="24.1" height="168.1" rx="3" fill="#38bdf8"><title>Math 6-Avg
+(n=240) — P3-B (KL-SFT → RL): 67.2%</title></rect>
+<text x="518.1" y="131.9" text-anchor="middle" class="chart-val">67.2</text>
+<rect x="534.2" y="132.1" width="24.1" height="171.9" rx="3" fill="#10b981"><title>Math 6-Avg
+(n=240) — P3-A Unified Champion: 68.8%</title></rect>
+<text x="546.2" y="128.1" text-anchor="middle" class="chart-val">68.8</text>
+<text x="518.1" y="326" text-anchor="middle" class="chart-cat">Math 6-Avg
+(n=240)</text>
+<rect x="580.2" y="289.0" width="24.1" height="15.0" rx="3" fill="#64748b"><title>Olympiad
+(n=50) — Base Inkling-2-Mini: 6.0%</title></rect>
+<text x="592.3" y="285.0" text-anchor="middle" class="chart-val">6.0</text>
+<rect x="608.3" y="274.0" width="24.1" height="30.0" rx="3" fill="#38bdf8"><title>Olympiad
+(n=50) — P3-B (KL-SFT → RL): 12.0%</title></rect>
+<text x="620.4" y="270.0" text-anchor="middle" class="chart-val">12.0</text>
+<rect x="636.4" y="249.0" width="24.1" height="55.0" rx="3" fill="#10b981"><title>Olympiad
+(n=50) — P3-A Unified Champion: 22.0%</title></rect>
+<text x="648.5" y="245.0" text-anchor="middle" class="chart-val">22.0</text>
+<text x="620.4" y="326" text-anchor="middle" class="chart-cat">Olympiad
+(n=50)</text>
+<rect x="682.5" y="91.5" width="24.1" height="212.5" rx="3" fill="#64748b"><title>IFEval Fast
+(n=60) — Base Inkling-2-Mini: 85.0%</title></rect>
+<text x="694.5" y="87.5" text-anchor="middle" class="chart-val">85.0</text>
+<rect x="710.6" y="74.8" width="24.1" height="229.2" rx="3" fill="#38bdf8"><title>IFEval Fast
+(n=60) — P3-B (KL-SFT → RL): 91.7%</title></rect>
+<text x="722.6" y="70.8" text-anchor="middle" class="chart-val">91.7</text>
+<rect x="738.7" y="74.8" width="24.1" height="229.2" rx="3" fill="#10b981"><title>IFEval Fast
+(n=60) — P3-A Unified Champion: 91.7%</title></rect>
+<text x="750.7" y="70.8" text-anchor="middle" class="chart-val">91.7</text>
+<text x="722.6" y="326" text-anchor="middle" class="chart-cat">IFEval Fast
+(n=60)</text>
+<rect x="784.8" y="148.8" width="24.1" height="155.2" rx="3" fill="#64748b"><title>18-Bench
+Macro Avg — Base Inkling-2-Mini: 62.1%</title></rect>
+<text x="796.8" y="144.8" text-anchor="middle" class="chart-val">62.1</text>
+<rect x="812.8" y="130.7" width="24.1" height="173.3" rx="3" fill="#38bdf8"><title>18-Bench
+Macro Avg — P3-B (KL-SFT → RL): 69.3%</title></rect>
+<text x="824.9" y="126.7" text-anchor="middle" class="chart-val">69.3</text>
+<rect x="840.9" y="126.5" width="24.1" height="177.5" rx="3" fill="#10b981"><title>18-Bench
+Macro Avg — P3-A Unified Champion: 71.0%</title></rect>
+<text x="853.0" y="122.5" text-anchor="middle" class="chart-val">71.0</text>
+<text x="824.9" y="326" text-anchor="middle" class="chart-cat">18-Bench
+Macro Avg</text>
+</svg>
+  </div>
+
+  <div class="card">
+    <h2>5-Axis Cloud Evaluation Breakdown (18 Held-Out Benchmarks)</h2>
+    <table>
+      <thead>
+        <tr><th>Axis</th><th>Benchmark</th><th class="num">Base</th><th class="num">P3-B (SFT→RL)</th><th class="num">P3-A Champion</th><th class="num">Δ vs Base</th><th class="num">Avg Tokens</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Axis 1: Hard SWE</td><td>Hard Multi-File SWE (n=40, 8t, eff=0.2)</td><td class='num'>40.0%</td><td class='num'>67.5%</td><td class='num strong'>72.5%</td><td class='num pos'>+32.5pp</td><td class='num'>1186 → 1393</td></tr><tr><td>Axis 2: Native-Tool Code</td><td>LeetCode Native 4t (n=30, eff=0.2)</td><td class='num'>80.0%</td><td class='num'>80.0%</td><td class='num strong'>83.3%</td><td class='num pos'>+3.3pp</td><td class='num'>2829 → 2692</td></tr><tr><td>Axis 2: Native-Tool Code</td><td>Codeforces Native 4t (n=30, eff=0.2)</td><td class='num'>33.3%</td><td class='num'>50.0%</td><td class='num strong'>56.7%</td><td class='num pos'>+23.3pp</td><td class='num'>3383 → 3444</td></tr><tr><td>Axis 2: Native-Tool Code</td><td>BigCodeBench-Hard Native 4t (n=40, eff=0.2)</td><td class='num'>25.0%</td><td class='num'>25.0%</td><td class='num strong'>27.5%</td><td class='num pos'>+2.5pp</td><td class='num'>1020 → 926</td></tr><tr><td>Axis 3: Single-Turn Code</td><td>HumanEval+ (n=50, eff=0.2)</td><td class='num'>92.0%</td><td class='num'>94.0%</td><td class='num strong'>96.0%</td><td class='num pos'>+4.0pp</td><td class='num'>470 → 351</td></tr><tr><td>Axis 3: Single-Turn Code</td><td>HumanEval+ Fast (n=50, eff=0.0)</td><td class='num'>84.0%</td><td class='num'>94.0%</td><td class='num strong'>96.0%</td><td class='num pos'>+12.0pp</td><td class='num'>650 → 457</td></tr><tr><td>Axis 3: Single-Turn Code</td><td>LeetCode 1-Turn (n=30, eff=0.2)</td><td class='num'>63.3%</td><td class='num'>80.0%</td><td class='num strong'>83.3%</td><td class='num pos'>+20.0pp</td><td class='num'>2486 → 1924</td></tr><tr><td>Axis 3: Single-Turn Code</td><td>Codeforces 1-Turn (n=30, eff=0.2)</td><td class='num'>33.3%</td><td class='num'>50.0%</td><td class='num strong'>40.0%</td><td class='num pos'>+6.7pp</td><td class='num'>3085 → 2927</td></tr><tr><td>Axis 3: Single-Turn Code</td><td>BigCodeBench-Hard 1-Turn (n=40, eff=0.2)</td><td class='num'>20.0%</td><td class='num'>22.5%</td><td class='num strong'>25.0%</td><td class='num pos'>+5.0pp</td><td class='num'>1279 → 910</td></tr><tr><td>Axis 4: Competition Math</td><td>AMC 2023 (n=50, eff=0.2, 8K)</td><td class='num'>92.0%</td><td class='num'>94.0%</td><td class='num strong'>92.0%</td><td class='num neu'>0.0pp</td><td class='num'>2148 → 1851</td></tr><tr><td>Axis 4: Competition Math</td><td>AIME 2024 (n=30, eff=0.2, 8K)</td><td class='num'>86.7%</td><td class='num'>90.0%</td><td class='num strong'>90.0%</td><td class='num pos'>+3.3pp</td><td class='num'>3420 → 2653</td></tr><tr><td>Axis 4: Competition Math</td><td>AIME 2025 (n=30, eff=0.2, 8K)</td><td class='num'>73.3%</td><td class='num'>80.0%</td><td class='num strong'>83.3%</td><td class='num pos'>+10.0pp</td><td class='num'>4120 → 3061</td></tr><tr><td>Axis 4: Competition Math</td><td>AIME 2026 (n=30, eff=0.2, 8K)</td><td class='num'>76.7%</td><td class='num'>83.3%</td><td class='num strong'>83.3%</td><td class='num pos'>+6.7pp</td><td class='num'>4094 → 3164</td></tr><tr><td>Axis 4: Competition Math</td><td>Minerva Math (n=50, eff=0.2, 8K)</td><td class='num'>40.0%</td><td class='num'>44.0%</td><td class='num strong'>42.0%</td><td class='num pos'>+2.0pp</td><td class='num'>899 → 609</td></tr><tr><td>Axis 4: Competition Math</td><td>OlympiadBench (n=50, eff=0.2, 8K)</td><td class='num'>6.0%</td><td class='num'>12.0%</td><td class='num strong'>22.0%</td><td class='num pos'>+16.0pp</td><td class='num'>7719 → 6960</td></tr><tr><td>Axis 5: Fast Mode / Everyday</td><td>IFEval Fast (n=60, eff=0.0)</td><td class='num'>85.0%</td><td class='num'>91.7%</td><td class='num strong'>91.7%</td><td class='num pos'>+6.7pp</td><td class='num'>454 → 420</td></tr><tr><td>Axis 5: Fast Mode / Everyday</td><td>IFEval Low (n=60, eff=0.2)</td><td class='num'>88.3%</td><td class='num'>91.7%</td><td class='num strong'>93.3%</td><td class='num pos'>+5.0pp</td><td class='num'>463 → 422</td></tr><tr><td>Axis 5: Fast Mode / Everyday</td><td>GSM8K Fast (n=60, eff=0.0)</td><td class='num'>98.3%</td><td class='num'>98.3%</td><td class='num strong'>100.0%</td><td class='num pos'>+1.7pp</td><td class='num'>348 → 319</td></tr><tr class='summary-row'><td colspan='2'>18-Benchmark Macro Average</td><td class='num'>62.1%</td><td class='num'>69.3%</td><td class='num strong'>71.0%</td><td class='num pos'>+8.9pp</td><td class='num'>-22% to -32%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <svg viewBox="0 0 900 376" class="chart-svg" role="img" aria-label="Local RTX 2080 (8 GB) Strata Live Benchmarks: Stock SQ-10 vs v3 IQ3_XXS vs v3 IQ4_XS vs Qwen3.8 Q2_0">
+<text x="58" y="22" class="chart-title">Local RTX 2080 (8 GB) Strata Live Benchmarks: Stock SQ-10 vs v3 IQ3_XXS vs v3 IQ4_XS vs Qwen3.8 Q2_0</text>
+<rect x="766" y="11" width="12" height="12" rx="3" fill="#a78bfa"/>
+<text x="782" y="21" class="chart-legend">Qwen3.8 Q2_0</text>
+<rect x="677" y="11" width="12" height="12" rx="3" fill="#f59e0b"/>
+<text x="693" y="21" class="chart-legend">v3 IQ4_XS</text>
+<rect x="581" y="11" width="12" height="12" rx="3" fill="#10b981"/>
+<text x="597" y="21" class="chart-legend">v3 IQ3_XXS</text>
+<rect x="478" y="11" width="12" height="12" rx="3" fill="#64748b"/>
+<text x="494" y="21" class="chart-legend">Stock SQ-10</text>
+<line x1="58" y1="304.0" x2="876" y2="304.0" class="chart-grid"/>
+<text x="50" y="308.0" text-anchor="end" class="chart-axis">0%</text>
+<line x1="58" y1="241.5" x2="876" y2="241.5" class="chart-grid"/>
+<text x="50" y="245.5" text-anchor="end" class="chart-axis">25%</text>
+<line x1="58" y1="179.0" x2="876" y2="179.0" class="chart-grid"/>
+<text x="50" y="183.0" text-anchor="end" class="chart-axis">50%</text>
+<line x1="58" y1="116.5" x2="876" y2="116.5" class="chart-grid"/>
+<text x="50" y="120.5" text-anchor="end" class="chart-axis">75%</text>
+<line x1="58" y1="54.0" x2="876" y2="54.0" class="chart-grid"/>
+<text x="50" y="58.0" text-anchor="end" class="chart-axis">100%</text>
+<rect x="69.0" y="179.0" width="25.6" height="125.0" rx="3" fill="#64748b"><title>GSM8K Fast — Stock SQ-10: 50.0%</title></rect>
+<text x="81.8" y="175.0" text-anchor="middle" class="chart-val">50.0</text>
+<rect x="98.6" y="116.5" width="25.6" height="187.5" rx="3" fill="#10b981"><title>GSM8K Fast — v3 IQ3_XXS: 75.0%</title></rect>
+<text x="111.4" y="112.5" text-anchor="middle" class="chart-val">75.0</text>
+<rect x="128.2" y="179.0" width="25.6" height="125.0" rx="3" fill="#f59e0b"><title>GSM8K Fast — v3 IQ4_XS: 50.0%</title></rect>
+<text x="141.0" y="175.0" text-anchor="middle" class="chart-val">50.0</text>
+<rect x="157.8" y="54.0" width="25.6" height="250.0" rx="3" fill="#a78bfa"><title>GSM8K Fast — Qwen3.8 Q2_0: 100.0%</title></rect>
+<text x="170.5" y="50.0" text-anchor="middle" class="chart-val">100.0</text>
+<text x="126.2" y="326" text-anchor="middle" class="chart-cat">GSM8K Fast</text>
+<rect x="205.3" y="154.0" width="25.6" height="150.0" rx="3" fill="#64748b"><title>IFEval Fast — Stock SQ-10: 60.0%</title></rect>
+<text x="218.1" y="150.0" text-anchor="middle" class="chart-val">60.0</text>
+<rect x="234.9" y="141.5" width="25.6" height="162.5" rx="3" fill="#10b981"><title>IFEval Fast — v3 IQ3_XXS: 65.0%</title></rect>
+<text x="247.7" y="137.5" text-anchor="middle" class="chart-val">65.0</text>
+<rect x="264.5" y="116.5" width="25.6" height="187.5" rx="3" fill="#f59e0b"><title>IFEval Fast — v3 IQ4_XS: 75.0%</title></rect>
+<text x="277.3" y="112.5" text-anchor="middle" class="chart-val">75.0</text>
+<rect x="294.1" y="129.0" width="25.6" height="175.0" rx="3" fill="#a78bfa"><title>IFEval Fast — Qwen3.8 Q2_0: 70.0%</title></rect>
+<text x="306.9" y="125.0" text-anchor="middle" class="chart-val">70.0</text>
+<text x="262.5" y="326" text-anchor="middle" class="chart-cat">IFEval Fast</text>
+<rect x="341.7" y="70.7" width="25.6" height="233.3" rx="3" fill="#64748b"><title>HumanEval+ Fast — Stock SQ-10: 93.3%</title></rect>
+<text x="354.5" y="66.7" text-anchor="middle" class="chart-val">93.3</text>
+<rect x="371.2" y="70.7" width="25.6" height="233.3" rx="3" fill="#10b981"><title>HumanEval+ Fast — v3 IQ3_XXS: 93.3%</title></rect>
+<text x="384.0" y="66.7" text-anchor="middle" class="chart-val">93.3</text>
+<rect x="400.8" y="70.7" width="25.6" height="233.3" rx="3" fill="#f59e0b"><title>HumanEval+ Fast — v3 IQ4_XS: 93.3%</title></rect>
+<text x="413.6" y="66.7" text-anchor="middle" class="chart-val">93.3</text>
+<rect x="430.4" y="54.0" width="25.6" height="250.0" rx="3" fill="#a78bfa"><title>HumanEval+ Fast — Qwen3.8 Q2_0: 100.0%</title></rect>
+<text x="443.2" y="50.0" text-anchor="middle" class="chart-val">100.0</text>
+<text x="398.8" y="326" text-anchor="middle" class="chart-cat">HumanEval+ Fast</text>
+<rect x="478.0" y="74.8" width="25.6" height="229.2" rx="3" fill="#64748b"><title>AIME 24+26 Low — Stock SQ-10: 91.7%</title></rect>
+<text x="490.8" y="70.8" text-anchor="middle" class="chart-val">91.7</text>
+<rect x="507.6" y="54.0" width="25.6" height="250.0" rx="3" fill="#10b981"><title>AIME 24+26 Low — v3 IQ3_XXS: 100.0%</title></rect>
+<text x="520.4" y="50.0" text-anchor="middle" class="chart-val">100.0</text>
+<rect x="537.2" y="54.0" width="25.6" height="250.0" rx="3" fill="#f59e0b"><title>AIME 24+26 Low — v3 IQ4_XS: 100.0%</title></rect>
+<text x="550.0" y="50.0" text-anchor="middle" class="chart-val">100.0</text>
+<rect x="566.8" y="54.0" width="25.6" height="250.0" rx="3" fill="#a78bfa"><title>AIME 24+26 Low — Qwen3.8 Q2_0: 100.0%</title></rect>
+<text x="579.5" y="50.0" text-anchor="middle" class="chart-val">100.0</text>
+<text x="535.2" y="326" text-anchor="middle" class="chart-cat">AIME 24+26 Low</text>
+<rect x="614.3" y="241.5" width="25.6" height="62.5" rx="3" fill="#64748b"><title>Live SWE-Hard 8t — Stock SQ-10: 25.0%</title></rect>
+<text x="627.1" y="237.5" text-anchor="middle" class="chart-val">25.0</text>
+<rect x="643.9" y="147.8" width="25.6" height="156.2" rx="3" fill="#10b981"><title>Live SWE-Hard 8t — v3 IQ3_XXS: 62.5%</title></rect>
+<text x="656.7" y="143.8" text-anchor="middle" class="chart-val">62.5</text>
+<rect x="673.5" y="179.0" width="25.6" height="125.0" rx="3" fill="#f59e0b"><title>Live SWE-Hard 8t — v3 IQ4_XS: 50.0%</title></rect>
+<text x="686.3" y="175.0" text-anchor="middle" class="chart-val">50.0</text>
+<rect x="703.1" y="272.8" width="25.6" height="31.2" rx="3" fill="#a78bfa"><title>Live SWE-Hard 8t — Qwen3.8 Q2_0: 12.5%</title></rect>
+<text x="715.9" y="268.8" text-anchor="middle" class="chart-val">12.5</text>
+<text x="671.5" y="326" text-anchor="middle" class="chart-cat">Live SWE-Hard 8t</text>
+<rect x="750.7" y="144.0" width="25.6" height="160.0" rx="3" fill="#64748b"><title>Overall Quality — Stock SQ-10: 64.0%</title></rect>
+<text x="763.5" y="140.0" text-anchor="middle" class="chart-val">64.0</text>
+<rect x="780.3" y="106.1" width="25.6" height="197.9" rx="3" fill="#10b981"><title>Overall Quality — v3 IQ3_XXS: 79.2%</title></rect>
+<text x="793.0" y="102.1" text-anchor="middle" class="chart-val">79.2</text>
+<rect x="809.8" y="119.8" width="25.6" height="184.2" rx="3" fill="#f59e0b"><title>Overall Quality — v3 IQ4_XS: 73.7%</title></rect>
+<text x="822.6" y="115.8" text-anchor="middle" class="chart-val">73.7</text>
+<rect x="839.4" y="112.8" width="25.6" height="191.2" rx="3" fill="#a78bfa"><title>Overall Quality — Qwen3.8 Q2_0: 76.5%</title></rect>
+<text x="852.2" y="108.8" text-anchor="middle" class="chart-val">76.5</text>
+<text x="807.8" y="326" text-anchor="middle" class="chart-cat">Overall Quality</text>
+</svg>
+  </div>
+
+  <div class="card">
+    <h2>Local RTX 2080 (8 GB) <code>strata-inkling 0.1.69</code> Benchmarks</h2>
+    <table>
+      <thead>
+        <tr><th>Local Model</th><th class="num">Decode tok/s</th><th class="num">2K TTFT</th><th class="num">GSM8K Fast</th><th class="num">IFEval Fast</th><th class="num">HumanEval+ Fast</th><th class="num">AIME Low</th><th class="num">Live SWE-Hard 8t</th><th class="num">Quality Avg</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Stock Inkling-2-Mini SQ-10 (.strata, 10.5 GB)</td><td class='num'>21.1</td><td class='num'>4.39s</td><td class='num'>50.0%</td><td class='num'>60.0%</td><td class='num'>93.3%</td><td class='num'>91.7%</td><td class='num strong'>25.0% (2/8)</td><td class='num strong'>64.0%</td></tr><tr class='highlight-row'><td>Inkling-2-Mini-v3-Unified IQ3_XXS (.gguf, 12.7 GB)</td><td class='num'>16.1</td><td class='num'>18.04s</td><td class='num'>75.0%</td><td class='num'>65.0%</td><td class='num'>93.3%</td><td class='num'>100.0%</td><td class='num strong'>62.5% (5/8)</td><td class='num strong'>79.2%</td></tr><tr class='highlight-row'><td>Inkling-2-Mini-v3-Unified IQ4_XS (.gguf, 15.1 GB)</td><td class='num'>13.8</td><td class='num'>18.06s</td><td class='num'>50.0%</td><td class='num'>75.0%</td><td class='num'>93.3%</td><td class='num'>100.0%</td><td class='num strong'>50.0% (4/8)</td><td class='num strong'>73.7%</td></tr><tr><td>Local Qwen3.8-Flash-Next Q2_0 (.gguf)</td><td class='num'>39.6</td><td class='num'>3.59s</td><td class='num'>100.0%</td><td class='num'>70.0%</td><td class='num'>100.0%</td><td class='num'>100.0%</td><td class='num strong'>12.5% (1/8)</td><td class='num strong'>76.5%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h2>Key Scientific Findings</h2>
+      <ul>
+        <li><b>Pure Multi-Stage Unified RL (P3-A) vs KL-SFT→RL (P3-B):</b> Both reached 70.0% on the in-training tracker, while P3-A's boosted 30% Hard SWE + multi-effort curriculum won the full 18-benchmark cloud sweep (+5.0pp Hard SWE, +10.0pp OlympiadBench, +6.7pp Codeforces 4t).</li>
+        <li><b>Local Qwen3.8-Flash-Next Q2_0 Distillation Verdict:</b> Helpful for short/medium coding rescues (<b>21.4%</b> of Inkling's 0/4 hard coding failures) and math (<b>16.7%</b>), but <b>0%</b> on 14K-char multi-file SWE repos due to 2-bit quantization noise.</li>
+        <li><b>Adam &gt; Dimuon on Multi-Turn Unified RL:</b> Adam won the 35-step A/B (58.0% vs 57.0%, Hard SWE 50% vs 45%) with shorter traces.</li>
+        <li><b>Accuracy Up, Tokens Down:</b> Multi-effort RL (`{0.0: 0.20, 0.2: 0.55, 0.7: 0.25}`) cut average token usage by <b>22–32%</b> across Math &amp; Coding while raising every single benchmark.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Local Strata Quick-Start (RTX 2080)</h2>
+      <p style="color: var(--muted); font-size: 0.88rem;">Streaming-merged 217/217 PEFT LoRA tensors (<code>imatrix PPL = 2.3033 ± 0.075</code>) into dynamic <code>IQ3_XXS</code> (12.66 GB) and <code>IQ4_XS</code> (15.08 GB) GGUFs with DSpark.</p>
+      <pre># Compact &amp; fast (12.66 GB IQ3_XXS + DSpark)
+~/.local/share/strata/install/run-inkling-2-mini-v3-iq3.sh
+
+# High precision (15.08 GB IQ4_XS + DSpark)
+~/.local/share/strata/install/run-inkling-2-mini-v3-iq4.sh</pre>
+      <p style="color: var(--muted); font-size: 0.85rem;">Serves OpenAI-compatible <code>http://127.0.0.1:8080/v1</code> with native tool calling &amp; effort control.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

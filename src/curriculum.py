@@ -112,6 +112,89 @@ class OnlineTaskCurriculum:
                     self._priority_pool.append(task)
 
 
+class WeightedDomainCurriculum:
+    """Multi-domain weighted scheduler wrapping one OnlineTaskCurriculum per domain.
+
+    Guarantees exact batch sampling proportions across domains regardless of raw dataset sizes
+    (e.g., 250 SWE tasks get exact 20% share alongside 15,000 math tasks), while keeping
+    independent online goldilocks priority pools and retirement tracking per domain.
+    """
+
+    def __init__(
+        self,
+        tasks: list[dict[str, Any]],
+        domain_weights: dict[str, float],
+        enabled: bool = True,
+        seed: int = 42,
+        retire_easy_after: int = 1,
+        retire_hard_after: int = 2,
+    ) -> None:
+        self.tasks = list(tasks)
+        self.enabled = enabled
+        self.rng = random.Random(seed + 1337)
+        self._lock = asyncio.Lock()
+
+        buckets: dict[str, list[dict[str, Any]]] = {}
+        for t in tasks:
+            dom = str(t.get("domain") or "math").strip().lower()
+            buckets.setdefault(dom, []).append(t)
+
+        self.sub_curricula: dict[str, OnlineTaskCurriculum] = {}
+        raw_weights: dict[str, float] = {}
+        for idx, (dom, dom_tasks) in enumerate(sorted(buckets.items())):
+            w = float(domain_weights.get(dom, 0.0))
+            if w <= 0.0 or not dom_tasks:
+                continue
+            self.sub_curricula[dom] = OnlineTaskCurriculum(
+                tasks=dom_tasks,
+                enabled=enabled,
+                seed=seed + idx * 101,
+                retire_easy_after=retire_easy_after,
+                retire_hard_after=retire_hard_after,
+            )
+            raw_weights[dom] = w
+
+        if not self.sub_curricula:
+            raise ValueError(
+                f"WeightedDomainCurriculum has no active domains! available={sorted(buckets)}, weights={domain_weights}"
+            )
+        total_w = sum(raw_weights.values())
+        self.domains = list(self.sub_curricula.keys())
+        self.probs = [raw_weights[d] / total_w for d in self.domains]
+        self.sampled_counts: dict[str, int] = {d: 0 for d in self.domains}
+
+    def summary(self) -> dict[str, Any]:
+        tot_seen = sum(len(c._stats) for c in self.sub_curricula.values())
+        tot_ret = sum(len(c._retired) for c in self.sub_curricula.values())
+        tot_prio = sum(len(c._priority_pool) for c in self.sub_curricula.values())
+        return {
+            "total_tasks": len(self.tasks),
+            "seen_tasks": tot_seen,
+            "retired_tasks": tot_ret,
+            "priority_pool": tot_prio,
+            "per_domain_sampled": dict(self.sampled_counts),
+        }
+
+    async def next_task(self) -> dict[str, Any]:
+        async with self._lock:
+            r = self.rng.random()
+            acc = 0.0
+            chosen = self.domains[-1]
+            for dom, p in zip(self.domains, self.probs):
+                acc += p
+                if r <= acc:
+                    chosen = dom
+                    break
+            self.sampled_counts[chosen] += 1
+        return await self.sub_curricula[chosen].next_task()
+
+    async def record_outcome(self, task: dict[str, Any], rewards: list[float]) -> None:
+        dom = str(task.get("domain") or "math").strip().lower()
+        sub = self.sub_curricula.get(dom)
+        if sub is not None:
+            await sub.record_outcome(task, rewards)
+
+
 def load_math_tasks(
     data_dir: Path,
     datasets: list[str],

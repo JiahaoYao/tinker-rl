@@ -20,6 +20,7 @@ import argparse
 import asyncio
 import json
 import math
+import random
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,13 +31,16 @@ from tml_renderers.renderers import Inkling2
 
 from agentic_math_env import AgenticMathPythonEnv
 from algorithms import ALL_ALGOS, AlgoConfig, compute_group_advantages, trajectory_to_datum
-from coding_env import CodingMultiTurnEnv, CodingSingleTurnEnv, load_code_tasks
+from coding_env import CodingMultiTurnEnv, CodingSingleTurnEnv, NativeToolCodingEnv, load_code_tasks
 from config import apply_yaml_defaults
-from curriculum import OnlineTaskCurriculum, load_math_tasks
-from env import MathSingleTurnEnv, Trajectory, sample_group
+from curriculum import OnlineTaskCurriculum, WeightedDomainCurriculum, load_math_tasks
+from env import MathSingleTurnEnv, Trajectory, run_episode, sample_group
 from eval_code import evaluate_code_benchmark
 from eval_math import DEFAULT_MODEL, evaluate_benchmark
+from ifeval_env import IFEvalEnv, load_ifeval_tasks
 from rsc_losses import register_rsc_loss
+from swe_env import MultiFileSWEEnv, load_swe_tasks
+from unified_env import UnifiedMultiDomainEnv, load_unified_tasks
 
 
 @dataclass
@@ -90,6 +94,80 @@ def build_optim_params(
     )
 
 
+def parse_effort_probs(raw: str | dict[Any, Any] | None) -> dict[float, float] | None:
+    """Parse effort sampling probabilities from JSON string or dict (e.g. {0.0: 0.15, 0.2: 0.55, 0.7: 0.30})."""
+    if raw is None or raw == "":
+        return None
+    obj = json.loads(raw) if isinstance(raw, str) else raw
+    if not isinstance(obj, dict) or not obj:
+        raise ValueError(f"effort_probs must be a non-empty mapping, got {raw!r}")
+    parsed: dict[float, float] = {}
+    total = 0.0
+    for k, v in obj.items():
+        eff = float(k)
+        prob = float(v)
+        if eff < 0.0 or eff > 0.99:
+            raise ValueError(f"Effort level must be in [0.0, 0.99], got {eff}")
+        if prob < 0.0:
+            raise ValueError(f"Effort probability must be non-negative, got {prob}")
+        parsed[eff] = prob
+        total += prob
+    if total <= 0.0:
+        raise ValueError("effort_probs must have positive total probability")
+    return {eff: p / total for eff, p in sorted(parsed.items())}
+
+
+def sample_effort_level(
+    effort_probs: dict[float, float] | None,
+    default_effort: float | None,
+    rng: random.Random,
+    *,
+    task: dict[str, Any] | None = None,
+) -> float | None:
+    """Resolve episode/group effort: respect explicit task['effort'], else sample from effort_probs."""
+    if task is not None and task.get("effort") is not None:
+        return float(task["effort"])
+    if not effort_probs:
+        return default_effort
+    r = rng.random()
+    acc = 0.0
+    last_eff = default_effort
+    for eff, prob in effort_probs.items():
+        acc += prob
+        last_eff = eff
+        if r <= acc:
+            return eff
+    return last_eff
+
+
+async def prune_old_best_checkpoints(
+    rest_client: Any,
+    saved_best_paths: list[str],
+    keep_last_n: int = 1,
+) -> list[str]:
+    """Delete older intermediate `best_s*` sampler checkpoints via Tinker RestClient.
+
+    Returns the list of paths that were pruned so storage stays well under free quotas.
+    """
+    keep = max(1, int(keep_last_n))
+    pruned: list[str] = []
+    while len(saved_best_paths) > keep:
+        old_path = saved_best_paths.pop(0)
+        try:
+            if hasattr(rest_client, "delete_checkpoint_from_tinker_path_async"):
+                await rest_client.delete_checkpoint_from_tinker_path_async(old_path)
+            elif hasattr(rest_client, "delete_checkpoint_from_tinker_path"):
+                fut = rest_client.delete_checkpoint_from_tinker_path(old_path)
+                if hasattr(fut, "__await__"):
+                    await fut
+                elif hasattr(fut, "result"):
+                    fut.result()
+            pruned.append(old_path)
+        except Exception as exc:
+            print(f"  [WARN] Failed to prune old checkpoint {old_path}: {exc}")
+    return pruned
+
+
 class AsyncTinkerRLTrainer:
     def __init__(self, args: argparse.Namespace) -> None:
         self.args = args
@@ -101,15 +179,28 @@ class AsyncTinkerRLTrainer:
             topk_aux=args.topk_aux,
         )
         self.renderer = Inkling2()
-        self.is_coding_env = args.env in ("coding", "agentic_coding")
-        self.is_multi_turn = args.env in ("agentic_python", "agentic_coding")
+        self.effort_probs = parse_effort_probs(getattr(args, "effort_probs", None))
+        self._effort_rng = random.Random(args.seed + 777)
+        self.is_coding_env = args.env in ("coding", "agentic_coding", "native_coding")
+        self.is_multi_turn = args.env in ("agentic_python", "agentic_coding", "native_coding", "swe_agent", "unified")
 
         if args.env == "agentic_python":
-            self.env = AgenticMathPythonEnv(max_turns=args.max_turns)
+            self.env: Any = AgenticMathPythonEnv(max_turns=args.max_turns)
         elif args.env == "coding":
             self.env = CodingSingleTurnEnv()
         elif args.env == "agentic_coding":
             self.env = CodingMultiTurnEnv(max_turns=args.max_turns)
+        elif args.env == "native_coding":
+            self.env = NativeToolCodingEnv(max_turns=args.max_turns)
+        elif args.env == "swe_agent":
+            self.env = MultiFileSWEEnv(max_turns=args.max_turns)
+        elif args.env == "ifeval":
+            self.env = IFEvalEnv()
+        elif args.env == "unified":
+            self.env = UnifiedMultiDomainEnv(
+                code_agentic_max_turns=min(args.max_turns, 5),
+                swe_max_turns=args.max_turns,
+            )
         else:
             self.env = MathSingleTurnEnv(max_tokens=args.max_tokens)
 
@@ -118,6 +209,27 @@ class AsyncTinkerRLTrainer:
                 Path(args.train_dir),
                 args.train_datasets,
             )
+        elif args.env == "swe_agent":
+            swe_file = Path(args.train_dir) / f"{args.train_datasets[0]}.jsonl"
+            if not swe_file.exists():
+                swe_file = Path(args.train_datasets[0])
+            tasks = load_swe_tasks(swe_file)
+        elif args.env == "ifeval":
+            if_file = Path(args.train_dir) / f"{args.train_datasets[0]}.jsonl"
+            if not if_file.exists():
+                if_file = Path(args.train_datasets[0])
+            tasks = load_ifeval_tasks(if_file)
+        elif args.env == "unified":
+            tasks = load_unified_tasks(
+                math_dir=Path(args.train_dir) if args.train_datasets else None,
+                math_datasets=args.train_datasets or None,
+                min_math_difficulty=args.min_difficulty,
+                code_dir=Path(args.code_dir) if getattr(args, "code_dir", None) else None,
+                code_single_datasets=getattr(args, "code_single_datasets", None) or None,
+                code_agentic_datasets=getattr(args, "code_agentic_datasets", None) or None,
+                swe_path=Path(getattr(args, "swe_train_path", "")) if getattr(args, "swe_train_path", None) else None,
+                ifeval_path=Path(getattr(args, "ifeval_train_path", "")) if getattr(args, "ifeval_train_path", None) else None,
+            )
         else:
             tasks = load_math_tasks(
                 Path(args.train_dir),
@@ -125,13 +237,30 @@ class AsyncTinkerRLTrainer:
                 min_difficulty=args.min_difficulty,
                 max_difficulty=args.max_difficulty,
             )
-        self.curriculum = OnlineTaskCurriculum(
-            tasks=tasks,
-            enabled=args.online_curriculum,
-            seed=args.seed,
-            retire_easy_after=args.retire_easy_after,
-            retire_hard_after=args.retire_hard_after,
+
+        raw_dw = getattr(args, "domain_weights", None)
+        domain_weights = (
+            (json.loads(raw_dw) if isinstance(raw_dw, str) else dict(raw_dw))
+            if raw_dw
+            else None
         )
+        if args.env == "unified" and domain_weights:
+            self.curriculum: Any = WeightedDomainCurriculum(
+                tasks=tasks,
+                domain_weights={str(k).lower(): float(v) for k, v in domain_weights.items()},
+                enabled=args.online_curriculum,
+                seed=args.seed,
+                retire_easy_after=args.retire_easy_after,
+                retire_hard_after=args.retire_hard_after,
+            )
+        else:
+            self.curriculum = OnlineTaskCurriculum(
+                tasks=tasks,
+                enabled=args.online_curriculum,
+                seed=args.seed,
+                retire_easy_after=args.retire_easy_after,
+                retire_hard_after=args.retire_hard_after,
+            )
 
         self.policy: PolicySnapshot | None = None
         self.ready_queue: asyncio.Queue[ReadyGroup] = asyncio.Queue(
@@ -150,6 +279,8 @@ class AsyncTinkerRLTrainer:
         self.best_eval_step: int = 0
         self.best_sampler_path: str | None = None
         self.best_state_path: str | None = None
+        self.saved_best_sampler_paths: list[str] = []
+        self.saved_best_state_paths: list[str] = []
 
         self.out_dir = Path(args.out_dir) / args.run_name
         self.out_dir.mkdir(parents=True, exist_ok=True)
@@ -164,6 +295,12 @@ class AsyncTinkerRLTrainer:
                 continue
 
             task = await self.curriculum.next_task()
+            group_effort = sample_effort_level(
+                self.effort_probs,
+                self.args.effort,
+                self._effort_rng,
+                task=task,
+            )
             try:
                 trajs = await sample_group(
                     sampler=snap.sampler,
@@ -175,9 +312,10 @@ class AsyncTinkerRLTrainer:
                     group_size=self.args.group_size,
                     max_tokens=self.args.max_tokens,
                     temperature=self.args.temperature,
-                    effort=self.args.effort,
+                    effort=group_effort,
                     max_turns=self.args.max_turns if self.is_multi_turn else 1,
                     topk_sample_logprobs=self.algo.topk_sample_logprobs,
+                    max_total_tokens=getattr(self.args, "max_total_tokens", 24576),
                 )
             except Exception as exc:
                 print(f"[worker {worker_id}] sampling error on {task['task_id']}: {exc}")
@@ -226,9 +364,120 @@ class AsyncTinkerRLTrainer:
         self.policy = snap
         return snap
 
+    async def _eval_generic_env(
+        self,
+        sampler: tinker.SamplingClient,
+        env: Any,
+        tasks: list[dict[str, Any]],
+        *,
+        name: str,
+        effort: float,
+        max_tokens: int,
+        max_turns: int,
+        concurrency: int = 10,
+    ) -> dict[str, Any]:
+        sem = asyncio.Semaphore(concurrency)
+
+        async def _one(idx: int, task: dict[str, Any]) -> tuple[bool, int, bool, int]:
+            tid = str(task.get("task_id") or task.get("id") or f"{name}_{idx}")
+            async with sem:
+                traj = await run_episode(
+                    sampler=sampler,
+                    policy_version=0,
+                    renderer=self.renderer,
+                    env=env,
+                    task=task,
+                    task_id=tid,
+                    max_tokens=max_tokens,
+                    temperature=0.0,
+                    effort=effort,
+                    max_turns=max_turns,
+                    max_total_tokens=getattr(self.args, "max_total_tokens", 24576),
+                )
+            return bool(traj.is_correct), int(traj.total_sampled_tokens), bool(traj.truncated), int(traj.num_turns)
+
+        res = await asyncio.gather(*[_one(i, t) for i, t in enumerate(tasks)])
+        n = max(1, len(res))
+        return {
+            "benchmark": name,
+            "num_problems": len(res),
+            "mean_acc": sum(1 for ok, _, _, _ in res if ok) / n,
+            "avg_tokens": sum(tok for _, tok, _, _ in res) / n,
+            "truncated_rate": sum(1 for _, _, tr, _ in res if tr) / n,
+            "avg_turns": sum(tn for _, _, _, tn in res) / n,
+        }
+
     async def _run_eval(self, sampler: tinker.SamplingClient, step: int) -> list[dict[str, Any]]:
         eval_dir = Path(self.args.eval_dir)
+        code_eval_dir = Path(getattr(self.args, "code_eval_dir", "/home/jimmy/Documents/Github/tinker-math-rl/data/code/test"))
         summaries: list[dict[str, Any]] = []
+
+        if self.args.env == "unified":
+            for bench in self.args.eval_benchmarks:
+                if bench == "swe_agent":
+                    swe_p = Path(getattr(self.args, "swe_eval_path", None) or "/home/jimmy/Documents/Github/tinker-math-rl/data/swe/test_swe.jsonl")
+                    if swe_p.is_file():
+                        swe_tasks = load_swe_tasks(swe_p)[: min(self.args.eval_limit, 25)]
+                        s = await self._eval_generic_env(
+                            sampler, MultiFileSWEEnv(max_turns=self.args.max_turns), swe_tasks,
+                            name="swe_agent", effort=self.args.effort, max_tokens=2048,
+                            max_turns=self.args.max_turns, concurrency=min(self.args.eval_concurrency, 8),
+                        )
+                        summaries.append(s)
+                        print(f"  [EVAL step={step}] swe_agent: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}, turns={s['avg_turns']:.2f}")
+                elif bench == "ifeval":
+                    if_p = Path(getattr(self.args, "ifeval_eval_path", None) or "/home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/test_ifeval.jsonl")
+                    if if_p.is_file():
+                        if_tasks = load_ifeval_tasks(if_p)[: min(self.args.eval_limit, 30)]
+                        s = await self._eval_generic_env(
+                            sampler, IFEvalEnv(), if_tasks,
+                            name="ifeval_eff0", effort=0.0, max_tokens=1024,
+                            max_turns=1, concurrency=self.args.eval_concurrency,
+                        )
+                        summaries.append(s)
+                        print(f"  [EVAL step={step}] ifeval_eff0: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}")
+                elif bench in ("leetcode", "codeforces", "bigcodebench_hard", "humanevalplus"):
+                    c_path = code_eval_dir / f"{bench}.json"
+                    if not c_path.exists():
+                        c_path = code_eval_dir.parent / f"test_{bench}.jsonl"
+                    if c_path.is_file():
+                        c_tasks = load_code_tasks(c_path.parent, [c_path.stem])[: min(self.args.eval_limit, 25)]
+                        s = await self._eval_generic_env(
+                            sampler, CodingSingleTurnEnv(), c_tasks,
+                            name=bench, effort=self.args.effort, max_tokens=4096,
+                            max_turns=1, concurrency=min(self.args.eval_concurrency, 10),
+                        )
+                        summaries.append(s)
+                        print(f"  [EVAL step={step}] {bench}: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}")
+                elif bench.endswith("_native"):
+                    base_b = bench[: -len("_native")]
+                    c_path = code_eval_dir / f"{base_b}.json"
+                    if not c_path.exists():
+                        c_path = code_eval_dir.parent / f"test_{base_b}.jsonl"
+                    if c_path.is_file():
+                        c_tasks = load_code_tasks(c_path.parent, [c_path.stem])[: min(self.args.eval_limit, 20)]
+                        s = await self._eval_generic_env(
+                            sampler, NativeToolCodingEnv(max_turns=4), c_tasks,
+                            name=bench, effort=self.args.effort, max_tokens=2048,
+                            max_turns=4, concurrency=min(self.args.eval_concurrency, 8),
+                        )
+                        summaries.append(s)
+                        print(f"  [EVAL step={step}] {bench}: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}, turns={s['avg_turns']:.2f}")
+                else:
+                    ds_path = eval_dir / f"{bench}.json"
+                    if ds_path.is_file():
+                        out_file = self.out_dir / f"eval_step{step}_{bench}.json"
+                        s = await evaluate_benchmark(
+                            sampler=sampler, renderer=self.renderer, dataset_path=ds_path,
+                            limit=self.args.eval_limit, max_tokens=self.args.eval_max_tokens,
+                            temperature=self.args.eval_temperature, num_samples=self.args.eval_num_samples,
+                            effort=self.args.effort, concurrency=self.args.eval_concurrency,
+                            out_path=out_file, env_mode="math", max_turns=1,
+                        )
+                        summaries.append(s)
+                        print(f"  [EVAL step={step}] {bench}: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}, trunc={s['truncated_rate']*100:.1f}%")
+            return summaries
+
         for bench in self.args.eval_benchmarks:
             ds_path = eval_dir / f"{bench}.json"
             if not ds_path.exists():
@@ -298,6 +547,7 @@ class AsyncTinkerRLTrainer:
         )
 
         service = tinker.ServiceClient()
+        rest_client = service.create_rest_client()
         custom_loss_handle: tinker.LossHandle | None = None
         if self.algo.is_custom_rsc:
             assert self.algo.rsc_spec is not None
@@ -485,10 +735,26 @@ class AsyncTinkerRLTrainer:
                             best_name = f"{self.args.run_name}_best_s{step}"
                             saved_sampler = await tc.save_weights_for_sampler(best_name)
                             self.best_sampler_path = getattr(saved_sampler, "path", str(saved_sampler))
+                            self.saved_best_sampler_paths.append(self.best_sampler_path)
+                            saved_state = await tc.save_state(f"{best_name}_state")
+                            self.best_state_path = getattr(saved_state, "path", str(saved_state))
+                            self.saved_best_state_paths.append(self.best_state_path)
                             print(
                                 f"  [NEW BEST step={step}] avg_acc={avg_eval*100:.1f}% "
-                                f"-> saved sampler weights: {self.best_sampler_path}"
+                                f"-> saved sampler={self.best_sampler_path} state={self.best_state_path}"
                             )
+                            pruned = await prune_old_best_checkpoints(
+                                rest_client,
+                                self.saved_best_sampler_paths,
+                                keep_last_n=getattr(self.args, "keep_last_n_best", 1),
+                            )
+                            pruned += await prune_old_best_checkpoints(
+                                rest_client,
+                                self.saved_best_state_paths,
+                                keep_last_n=getattr(self.args, "keep_last_n_best", 1),
+                            )
+                            for old_p in pruned:
+                                print(f"  [PRUNED] deleted older best checkpoint: {old_p}")
 
                 with open(self.metrics_path, "a") as f:
                     f.write(json.dumps(record) + "\n")
@@ -545,6 +811,7 @@ class AsyncTinkerRLTrainer:
                         "best_eval_avg": round(self.best_eval_avg, 4),
                         "best_eval_step": self.best_eval_step,
                         "best_sampler_path": self.best_sampler_path,
+                        "best_state_path": self.best_state_path,
                         "args": vars(self.args),
                     },
                     f,
@@ -569,8 +836,37 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--algo", choices=list(ALL_ALGOS), default="stable_reinforce")
     p.add_argument("--tis-cap", type=float, default=2.0)
     p.add_argument("--topk-aux", type=int, default=4)
-    p.add_argument("--env", choices=["math", "agentic_python", "coding", "agentic_coding"], default="math")
+    p.add_argument(
+        "--env",
+        choices=["math", "agentic_python", "coding", "agentic_coding", "native_coding", "swe_agent", "ifeval", "unified"],
+        default="math",
+    )
     p.add_argument("--max-turns", type=int, default=4)
+    p.add_argument("--max-total-tokens", type=int, default=24576, help="Total multi-turn context budget guard.")
+    p.add_argument(
+        "--effort-probs",
+        default=None,
+        help="Optional JSON/YAML dict mapping Strata effort levels to sampling probabilities, e.g. '{\"0.0\": 0.15, \"0.2\": 0.55, \"0.7\": 0.30}'.",
+    )
+    p.add_argument(
+        "--keep-last-n-best",
+        type=int,
+        default=1,
+        help="Auto-prune older intermediate best_s* sampler checkpoints via Tinker RestClient, keeping last N.",
+    )
+    p.add_argument("--swe-train-path", default=None, help="Optional SWE JSONL path for unified env.")
+    p.add_argument("--ifeval-train-path", default=None, help="Optional IFEval JSONL path for unified env.")
+    p.add_argument("--code-dir", default=None, help="Optional code train dir for unified env.")
+    p.add_argument("--code-single-datasets", nargs="*", default=None, help="Code single-turn datasets for unified env.")
+    p.add_argument("--code-agentic-datasets", nargs="*", default=None, help="Code agentic datasets for unified env.")
+    p.add_argument(
+        "--domain-weights",
+        default=None,
+        help="Optional JSON/YAML dict mapping unified domains to sampling weights.",
+    )
+    p.add_argument("--swe-eval-path", default=None, help="Optional held-out SWE JSONL path for unified periodic eval.")
+    p.add_argument("--ifeval-eval-path", default=None, help="Optional held-out IFEval JSONL path for unified periodic eval.")
+    p.add_argument("--code-eval-dir", default="/home/jimmy/Documents/Github/tinker-math-rl/data/code/test")
 
     # Data & curriculum
     p.add_argument("--train-dir", default="/home/jimmy/Documents/Github/tinker-math-rl/data/train")

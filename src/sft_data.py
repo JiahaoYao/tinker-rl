@@ -621,6 +621,103 @@ def example_to_sft_datum(
     )
 
 
+def _format_effort_str(effort: float) -> str:
+    """Format effort identically to Strata's chat_template.jinja (`0` for 0.0, else `{effort:g}`)."""
+    return "0" if float(effort) == 0.0 else f"{float(effort):g}"
+
+
+def messages_to_sft_datum(
+    renderer: Inkling2,
+    messages: Sequence[dict[str, Any]],
+    *,
+    tools: Sequence[dict[str, Any]] | None = None,
+    effort: float | None = 0.2,
+    max_seq_tokens: int = 16384,
+    truncate: bool = False,
+) -> tinker.Datum | None:
+    """Render a full single- or multi-turn OpenAI chat trajectory (with optional tools & tool_calls)
+    into a next-token-shifted Inkling2 SFT `tinker.Datum`.
+
+    - Injects `Thinking effort level: ...` right after leading system messages if not already present,
+      matching `Inkling2.render_for_completion_with_effort` and Strata's `chat_template.jinja`.
+    - Masks all system, user, and tool-observation tokens to weight 0.0 and weights all assistant
+      thinking + text + native tool-call tokens at 1.0.
+    """
+    if not messages:
+        return None
+
+    clean_msgs: list[dict[str, Any]] = []
+    has_effort_sys = False
+    for m in messages:
+        if not isinstance(m, dict):
+            continue
+        mc = dict(m)
+        role = str(mc.get("role", "")).strip()
+        if role == "system" and "thinking effort level:" in str(mc.get("content", "")).lower():
+            has_effort_sys = True
+        if role == "assistant" and isinstance(mc.get("reasoning_content"), str):
+            mc["reasoning_content"] = strip_think_tags(mc["reasoning_content"])
+            if not mc["reasoning_content"]:
+                mc.pop("reasoning_content", None)
+        clean_msgs.append(mc)
+
+    if not clean_msgs:
+        return None
+
+    if effort is not None and not has_effort_sys:
+        insert_idx = 0
+        while insert_idx < len(clean_msgs) and clean_msgs[insert_idx].get("role") == "system":
+            insert_idx += 1
+        clean_msgs.insert(
+            insert_idx,
+            {"role": "system", "content": f"Thinking effort level: {_format_effort_str(effort)}"},
+        )
+
+    try:
+        message_list = (
+            chat.MessageList.from_openai_chat_dicts(clean_msgs, tools=list(tools))
+            if tools
+            else chat.MessageList.from_openai_chat_dicts(clean_msgs)
+        )
+        training_examples = renderer.render_for_sft(message_list)
+    except Exception:
+        return None
+
+    if not training_examples:
+        return None
+
+    model_input_unshifted, weights_unshifted = training_example_to_tinker_model_input_and_weights(
+        training_examples[0]
+    )
+    tokens = model_input_unshifted.to_ints()
+    if len(tokens) != len(weights_unshifted):
+        return None
+
+    if len(tokens) > max_seq_tokens:
+        if not truncate:
+            return None
+        tokens = tokens[:max_seq_tokens]
+        weights_unshifted = weights_unshifted[:max_seq_tokens]
+
+    if len(tokens) < 2:
+        return None
+
+    input_tokens = tokens[:-1]
+    target_tokens = np.asarray(tokens[1:], dtype=np.int64)
+    target_weights = np.asarray(weights_unshifted[1:], dtype=np.float32)
+
+    if float(target_weights.sum()) <= 0.0:
+        return None
+
+    return tinker.Datum(
+        model_input=tinker.ModelInput.from_ints(input_tokens),
+        loss_fn_inputs={
+            "target_tokens": target_tokens,
+            "weights": target_weights,
+        },
+    )
+
+
 def resolve_dataset_specs(
     datasets: Sequence[str | dict[str, Any] | DatasetSpec] | None = None,
     dataset: str | None = None,
@@ -885,6 +982,44 @@ def load_sft_datums(
                 break
             src_scanned += 1
             stats.scanned += 1
+
+            # Fast path for native multi-turn / tool-calling / explicit-effort trajectories (Phase 3 RFT & SWE)
+            raw_msgs = row.get("messages") if isinstance(row, dict) else None
+            if isinstance(raw_msgs, list) and (
+                row.get("tools")
+                or any(
+                    isinstance(m, dict) and (m.get("role") == "tool" or m.get("tool_calls"))
+                    for m in raw_msgs
+                )
+                or ("effort" in row and row.get("effort") is not None)
+            ):
+                row_effort = float(row["effort"]) if row.get("effort") is not None else effort
+                datum = messages_to_sft_datum(
+                    renderer=renderer,
+                    messages=raw_msgs,
+                    tools=row.get("tools"),
+                    effort=row_effort,
+                    max_seq_tokens=max_seq_tokens,
+                    truncate=truncate,
+                )
+                if datum is None:
+                    stats.skipped_too_long += 1
+                    continue
+                weights_arr = datum.loss_fn_inputs["weights"].to_numpy()
+                prepared.append(
+                    PreparedSFTExample(
+                        datum=datum,
+                        total_tokens=datum.model_input.length + 1,
+                        assistant_tokens=int(np.count_nonzero(weights_arr > 0.0)),
+                        source=source_label,
+                        domain=str(row.get("domain") or "agentic"),
+                        example_id=str(row.get("task_id") or row.get("id") or f"{source_label}:{src_scanned}"),
+                    )
+                )
+                src_kept += 1
+                stats.kept += 1
+                stats.per_source_kept[source_label] = src_kept
+                continue
 
             ex = parse_sft_row(row, source=source_label, normalize_boxed=False)
             if ex is None:

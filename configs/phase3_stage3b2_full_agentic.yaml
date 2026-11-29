@@ -1,0 +1,55 @@
+# Phase 3 Stage 3B-2: Full Agentic Scale-Up Async RL (120 steps, 25% Hard Multi-File SWE + 15% Native-Tool Code + 30% Hard Math + 15% Single-Turn Code + 15% IFEval/Fast)
+run_name: phase3_stage3b2_full_agentic_s120
+base_model: "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+algo: stable_reinforce
+env: unified
+max_turns: 8
+max_total_tokens: 24576
+train_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/train
+train_datasets: [deepscaler, aime]
+min_difficulty: 5.0
+code_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/code/train
+code_single_datasets: [codeforces, leetcode, /home/jimmy/Documents/Github/tinker-math-rl/data/code/train_bigcodebench.jsonl]
+code_agentic_datasets: [codeforces, leetcode, /home/jimmy/Documents/Github/tinker-math-rl/data/code/train_bigcodebench.jsonl]
+swe_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/swe/train_swe_hard.jsonl
+ifeval_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/train_ifeval.jsonl
+domain_weights:
+  math: 0.30
+  code_single: 0.15
+  code_agentic: 0.15
+  swe_agent: 0.25
+  ifeval: 0.15
+effort: 0.2
+effort_probs:
+  "0.0": 0.15
+  "0.2": 0.55
+  "0.7": 0.30
+online_curriculum: true
+retire_easy_after: 1
+retire_hard_after: 2
+eval_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/test
+code_eval_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/code/test
+swe_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/swe/test_swe_hard.jsonl
+ifeval_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/test_ifeval.jsonl
+eval_benchmarks: [aime24, aime26, codeforces, bigcodebench_hard, swe_agent, ifeval]
+eval_limit: 25
+eval_max_tokens: 8192
+eval_every: 30
+keep_last_n_best: 1
+steps: 120
+groups_per_step: 8
+group_size: 6
+max_tokens: 8192
+temperature: 1.0
+optimizer: adam
+lr: 3.0e-5
+lr_schedule: cosine
+warmup_steps: 6
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+rank: 32
+num_workers: 12
+sync_every: 1
+max_staleness: 3
+seed: 43
+wandb_project: tinker-math-rl
