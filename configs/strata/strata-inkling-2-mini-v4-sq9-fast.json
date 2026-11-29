@@ -4,11 +4,13 @@
   "--native",
   "/home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-9-Fast.strata",
   "--max-context",
-  "16384",
+  "32768",
   "--kv",
-  "k8v8",
+  "k8v4",
+  "--kv-offload",
+  "off",
   "--vram-experts-gb",
-  "4.00",
+  "2.60",
   "--draft",
   "on"
  ],
@@ -29,11 +31,13 @@
   "--native",
   "/home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-9-Fast.strata",
   "--max-context",
-  "16384",
+  "32768",
   "--kv",
-  "k8v8",
+  "k8v4",
+  "--kv-offload",
+  "off",
   "--vram-experts-gb",
-  "4.00",
+  "2.60",
   "--draft",
   "on"
  ],
@@ -41,11 +45,13 @@
   "--native",
   "/home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-9-Fast.strata",
   "--max-context",
-  "16384",
+  "32768",
   "--kv",
-  "k8v8",
+  "k8v4",
+  "--kv-offload",
+  "off",
   "--vram-experts-gb",
-  "4.00",
+  "2.60",
   "--draft",
   "on"
  ],
@@ -54,6 +60,7 @@
  "env": {
   "STRATA_INK_DFLASH2": "/home/jimmy/.local/share/strata/Strata-data/dflash2/Inkling-2-Mini-DFlash2-mix.safetensors",
   "STRATA_INK_DFLASH2_FORCE": "1",
-  "STRATA_INK_DEC_PCIE_SHARE": "0.35"
+  "STRATA_INK_DEC_PCIE_SHARE": "0.35",
+  "STRATA_INK_EXACT": "0"
  }
 }
