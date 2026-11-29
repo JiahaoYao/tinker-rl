@@ -1,0 +1,433 @@
+[
+  {
+    "label": "baseline_4.20",
+    "rc": 0,
+    "wall_s": 22.82,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=728.8 ppts (2.81s) | decode=23.8 tps agg (23.8 tps/slot, 10.76s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.9 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.18s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.1 ms/token, copy into the card 50.8 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "pcie_share_0.00",
+    "rc": 0,
+    "wall_s": 25.95,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_DEC_PCIE_SHARE": "0.0"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=731.0 ppts (2.80s) | decode=18.3 tps agg (18.3 tps/slot, 13.99s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.8 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.16s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 34.7 ms/token, copy into the card 50.8 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 51 rounds, 876 swaps"
+  },
+  {
+    "label": "pcie_share_0.25",
+    "rc": 0,
+    "wall_s": 22.7,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_DEC_PCIE_SHARE": "0.25"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=730.8 ppts (2.80s) | decode=24.1 tps agg (24.1 tps/slot, 10.63s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.9 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.11s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 32.9 ms/token, copy into the card 50.8 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 41 rounds, 704 swaps"
+  },
+  {
+    "label": "pcie_share_0.50",
+    "rc": 0,
+    "wall_s": 19.67,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_DEC_PCIE_SHARE": "0.50"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=727.2 ppts (2.82s) | decode=34.9 tps agg (34.9 tps/slot, 7.34s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.1 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.42s), experts=1469 VRAM / 1603 host (4.44s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 36.0 ms/token, copy into the card 50.9 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 29 rounds, 502 swaps"
+  },
+  {
+    "label": "pcie_share_0.75",
+    "rc": 0,
+    "wall_s": 23.21,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_DEC_PCIE_SHARE": "0.75"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=728.6 ppts (2.81s) | decode=23.5 tps agg (23.5 tps/slot, 10.90s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.0 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.46s), experts=1469 VRAM / 1603 host (4.37s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 37.2 ms/token, copy into the card 50.6 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 49 rounds, 841 swaps"
+  },
+  {
+    "label": "pcie_share_1.00",
+    "rc": 0,
+    "wall_s": 17.63,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_DEC_PCIE_SHARE": "1.0"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=726.5 ppts (2.82s) | decode=45.7 tps agg (45.7 tps/slot, 5.60s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.6 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.15s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 36.0 ms/token, copy into the card 51.0 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 29 rounds, 499 swaps"
+  },
+  {
+    "label": "pin_gb_6",
+    "rc": 0,
+    "wall_s": 18.03,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_PIN_GB": "6"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=566.5 ppts (3.62s) | decode=38.1 tps agg (38.1 tps/slot, 6.72s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB not pinned (larger than STRATA_INK_PIN_GB; available RAM 43.6 GB): pageable memory with a pinned bounce ring\n[InkHybrid] host expert arena 8.60 GB allocated as pageable RAM + pinned bounce ring (avail=43.6 GB)\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (3.26s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1664 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.48 GiB free VRAM): global KV = 5888 VRAM + 26880 mapped host tokens (840.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1664 MiB free after load, runner+KV took 1332 MiB (max_batch=512), DSpark took 78 MiB, 254 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.5 ms/token, copy into the card 66.6 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 30 rounds, 513 swaps"
+  },
+  {
+    "label": "pin_gb_8",
+    "rc": 0,
+    "wall_s": 16.59,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_PIN_GB": "8"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=566.0 ppts (3.62s) | decode=38.2 tps agg (38.2 tps/slot, 6.71s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB not pinned (larger than STRATA_INK_PIN_GB; available RAM 43.5 GB): pageable memory with a pinned bounce ring\n[InkHybrid] host expert arena 8.60 GB allocated as pageable RAM + pinned bounce ring (avail=43.5 GB)\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (1.87s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1664 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.48 GiB free VRAM): global KV = 5888 VRAM + 26880 mapped host tokens (840.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1664 MiB free after load, runner+KV took 1332 MiB (max_batch=512), DSpark took 78 MiB, 254 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 34.9 ms/token, copy into the card 67.2 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 30 rounds, 513 swaps"
+  },
+  {
+    "label": "pin_gb_0",
+    "rc": 0,
+    "wall_s": 16.76,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_PIN_GB": "0"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=566.2 ppts (3.62s) | decode=38.1 tps agg (38.1 tps/slot, 6.71s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB not pinned (STRATA_INK_PIN_GB=0 turns pinning off; available RAM 43.6 GB): pageable memory with a pinned bounce ring\n[InkHybrid] host expert arena 8.60 GB allocated as pageable RAM + pinned bounce ring (avail=43.6 GB)\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (1.90s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1664 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.48 GiB free VRAM): global KV = 5888 VRAM + 26880 mapped host tokens (840.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1664 MiB free after load, runner+KV took 1332 MiB (max_batch=512), DSpark took 78 MiB, 254 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.4 ms/token, copy into the card 67.1 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 30 rounds, 513 swaps"
+  },
+  {
+    "label": "threads_4",
+    "rc": 0,
+    "wall_s": 23.2,
+    "args": [
+      "--vram-experts-gb",
+      "4.20",
+      "--cpu-threads",
+      "4"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=719.8 ppts (2.85s) | decode=23.5 tps agg (23.5 tps/slot, 10.88s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.7 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.15s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 46.3 ms/token, copy into the card 55.0 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "threads_6",
+    "rc": 0,
+    "wall_s": 22.81,
+    "args": [
+      "--vram-experts-gb",
+      "4.20",
+      "--cpu-threads",
+      "6"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=720.6 ppts (2.84s) | decode=23.5 tps agg (23.5 tps/slot, 10.89s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.7 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.12s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 34.9 ms/token, copy into the card 52.5 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "threads_8",
+    "rc": 0,
+    "wall_s": 23.12,
+    "args": [
+      "--vram-experts-gb",
+      "4.20",
+      "--cpu-threads",
+      "8"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=719.3 ppts (2.85s) | decode=23.0 tps agg (23.0 tps/slot, 11.12s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.7 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.12s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.7 ms/token, copy into the card 51.1 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "threads_12",
+    "rc": 0,
+    "wall_s": 22.86,
+    "args": [
+      "--vram-experts-gb",
+      "4.20",
+      "--cpu-threads",
+      "12"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=719.7 ppts (2.85s) | decode=23.5 tps agg (23.5 tps/slot, 10.91s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.3 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.37s), experts=1469 VRAM / 1603 host (4.18s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 33.0 ms/token, copy into the card 50.9 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "kv_k8v8_4.20",
+    "rc": 0,
+    "wall_s": 17.38,
+    "args": [
+      "--vram-experts-gb",
+      "4.20",
+      "--kv",
+      "k8v8"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=k8v8 prompt=2048 gen=256 | prefill=717.9 ppts (2.85s) | decode=45.6 tps agg (45.6 tps/slot, 5.61s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.7 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.15s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 495 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=2, 1.43 GiB free VRAM): global KV = 12800 VRAM + 19968 mapped host tokens (321.8 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1196 MiB (max_batch=512), DSpark took 76 MiB, 340 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.4 ms/token, copy into the card 51.4 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 30 rounds, 512 swaps"
+  },
+  {
+    "label": "kv_k8v8_4.35",
+    "rc": 0,
+    "wall_s": 17.58,
+    "args": [
+      "--vram-experts-gb",
+      "4.35",
+      "--kv",
+      "k8v8"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=k8v8 prompt=2048 gen=256 | prefill=719.8 ppts (2.85s) | decode=45.7 tps agg (45.7 tps/slot, 5.61s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.6 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.18s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 495 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=2, 1.43 GiB free VRAM): global KV = 12800 VRAM + 19968 mapped host tokens (321.8 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1196 MiB (max_batch=512), DSpark took 76 MiB, 340 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 39.5 ms/token, copy into the card 51.4 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 30 rounds, 512 swaps"
+  },
+  {
+    "label": "kv_k8v4_4.35",
+    "rc": 0,
+    "wall_s": 22.03,
+    "args": [
+      "--vram-experts-gb",
+      "4.35",
+      "--kv",
+      "k8v4"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=k8v4 prompt=2048 gen=256 | prefill=720.1 ppts (2.84s) | decode=24.8 tps agg (24.8 tps/slot, 10.33s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.2 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.40s), experts=1469 VRAM / 1603 host (4.15s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 375 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=3, 1.43 GiB free VRAM): global KV = 17408 VRAM + 15360 mapped host tokens (187.5 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1164 MiB (max_batch=512), DSpark took 76 MiB, 372 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 33.1 ms/token, copy into the card 49.6 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 62 rounds, 865 swaps"
+  },
+  {
+    "label": "q80_tc_1",
+    "rc": 0,
+    "wall_s": 23.06,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_Q80_TC": "1"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=715.1 ppts (2.86s) | decode=23.4 tps agg (23.4 tps/slot, 10.92s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.6 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.37s), experts=1469 VRAM / 1603 host (4.21s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 36.9 ms/token, copy into the card 51.1 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "q80_dense_1",
+    "rc": 0,
+    "wall_s": 23.24,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_Q8_0_DENSE": "1"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=719.2 ppts (2.85s) | decode=22.6 tps agg (22.6 tps/slot, 11.34s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.6 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.11s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.3 ms/token, copy into the card 51.0 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "tier_swaps_8",
+    "rc": 0,
+    "wall_s": 22.89,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_TIER_SWAPS": "8"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=718.8 ppts (2.85s) | decode=23.3 tps agg (23.3 tps/slot, 11.00s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 8 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.4 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.09s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 33.4 ms/token, copy into the card 52.6 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "tier_swaps_32",
+    "rc": 0,
+    "wall_s": 23.02,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_TIER_SWAPS": "32"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=719.5 ppts (2.85s) | decode=23.4 tps agg (23.4 tps/slot, 10.94s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 32 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.5 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.18s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 32.9 ms/token, copy into the card 50.9 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "tier_swaps_64",
+    "rc": 0,
+    "wall_s": 23.16,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_TIER_SWAPS": "64"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=716.4 ppts (2.86s) | decode=23.4 tps agg (23.4 tps/slot, 10.96s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 64 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.5 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.11s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 39.5 ms/token, copy into the card 54.2 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "tier_rows_2",
+    "rc": 0,
+    "wall_s": 21.1,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_TIER_ROWS": "2"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=717.6 ppts (2.85s) | decode=27.6 tps agg (27.6 tps/slot, 9.27s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 2 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.5 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.08s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 32.8 ms/token, copy into the card 52.4 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 45 rounds, 768 swaps"
+  },
+  {
+    "label": "tier_rows_8",
+    "rc": 0,
+    "wall_s": 23.54,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_TIER_ROWS": "8"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=718.5 ppts (2.85s) | decode=22.5 tps agg (22.5 tps/slot, 11.39s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 8 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.6 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.37s), experts=1469 VRAM / 1603 host (4.18s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.0 ms/token, copy into the card 50.9 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 42 rounds, 725 swaps"
+  },
+  {
+    "label": "keep_mapped_1",
+    "rc": 0,
+    "wall_s": 23.1,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_KEEP_MAPPED_PAGES": "1"
+    },
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=716.4 ppts (2.86s) | decode=23.1 tps agg (23.1 tps/slot, 11.07s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.3 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.16s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 33.3 ms/token, copy into the card 51.2 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "vram_4.35_fp16",
+    "rc": 0,
+    "wall_s": 22.92,
+    "args": [
+      "--vram-experts-gb",
+      "4.35"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=718.0 ppts (2.85s) | decode=23.4 tps agg (23.4 tps/slot, 10.96s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.6 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.13s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] prefill chunk 512 (auto: 1612 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 4608 VRAM + 28160 mapped host tokens (880.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1300 MiB (max_batch=512), DSpark took 78 MiB, 234 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.4 ms/token, copy into the card 51.0 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 50 rounds, 861 swaps"
+  },
+  {
+    "label": "chunk256_vram4.40",
+    "rc": 0,
+    "wall_s": 19.47,
+    "args": [
+      "--vram-experts-gb",
+      "4.40",
+      "--chunk",
+      "256"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=443.3 ppts (4.62s) | decode=44.4 tps agg (44.4 tps/slot, 5.77s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.6 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.14s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 5632 VRAM + 27136 mapped host tokens (848.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1152 MiB (max_batch=256), DSpark took 70 MiB, 390 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.6 ms/token, copy into the card 52.2 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 29 rounds, 499 swaps"
+  },
+  {
+    "label": "chunk256_vram4.60",
+    "rc": 0,
+    "wall_s": 19.3,
+    "args": [
+      "--vram-experts-gb",
+      "4.60",
+      "--chunk",
+      "256"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=446.1 ppts (4.59s) | decode=45.1 tps agg (45.1 tps/slot, 5.67s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.6 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.09s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 5632 VRAM + 27136 mapped host tokens (848.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1152 MiB (max_batch=256), DSpark took 70 MiB, 390 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.1 ms/token, copy into the card 51.0 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 29 rounds, 499 swaps"
+  },
+  {
+    "label": "chunk256_vram4.80",
+    "rc": 0,
+    "wall_s": 19.47,
+    "args": [
+      "--vram-experts-gb",
+      "4.80",
+      "--chunk",
+      "256"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=443.1 ppts (4.62s) | decode=45.1 tps agg (45.1 tps/slot, 5.68s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.6 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.17s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 5632 VRAM + 27136 mapped host tokens (848.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1152 MiB (max_batch=256), DSpark took 70 MiB, 390 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 37.1 ms/token, copy into the card 51.0 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 29 rounds, 499 swaps"
+  },
+  {
+    "label": "chunk256_k8v8_4.60",
+    "rc": 0,
+    "wall_s": 19.94,
+    "args": [
+      "--vram-experts-gb",
+      "4.60",
+      "--chunk",
+      "256",
+      "--kv",
+      "k8v8"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=k8v8 prompt=2048 gen=256 | prefill=441.4 ppts (4.64s) | decode=40.5 tps agg (40.5 tps/slot, 6.32s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.6 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.36s), experts=1469 VRAM / 1603 host (4.13s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] Auto Host KV Offload (kv_fmt=2, 1.43 GiB free VRAM): global KV = 13568 VRAM + 19200 mapped host tokens (309.4 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1014 MiB (max_batch=256), DSpark took 68 MiB, 530 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 34.1 ms/token, copy into the card 51.1 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 29 rounds, 498 swaps"
+  },
+  {
+    "label": "chunk256_k8v8_4.80",
+    "rc": 0,
+    "wall_s": 19.41,
+    "args": [
+      "--vram-experts-gb",
+      "4.80",
+      "--chunk",
+      "256",
+      "--kv",
+      "k8v8"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=k8v8 prompt=2048 gen=256 | prefill=446.5 ppts (4.59s) | decode=44.8 tps agg (44.8 tps/slot, 5.71s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 42.9 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.37s), experts=1469 VRAM / 1603 host (4.31s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] Auto Host KV Offload (kv_fmt=2, 1.43 GiB free VRAM): global KV = 13568 VRAM + 19200 mapped host tokens (309.4 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1014 MiB (max_batch=256), DSpark took 68 MiB, 530 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.4 ms/token, copy into the card 50.9 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 29 rounds, 498 swaps"
+  },
+  {
+    "label": "chunk256_k8v4_4.80",
+    "rc": 0,
+    "wall_s": 24.65,
+    "args": [
+      "--vram-experts-gb",
+      "4.80",
+      "--chunk",
+      "256",
+      "--kv",
+      "k8v4"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=k8v4 prompt=2048 gen=256 | prefill=441.7 ppts (4.64s) | decode=24.6 tps agg (24.6 tps/slot, 10.42s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.5 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.39s), experts=1469 VRAM / 1603 host (4.81s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] Auto Host KV Offload (kv_fmt=3, 1.43 GiB free VRAM): global KV = 17920 VRAM + 14848 mapped host tokens (181.2 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 948 MiB (max_batch=256), DSpark took 70 MiB, 594 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.1 ms/token, copy into the card 50.3 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 62 rounds, 833 swaps"
+  },
+  {
+    "label": "chunk128_vram4.80",
+    "rc": 0,
+    "wall_s": 23.89,
+    "args": [
+      "--vram-experts-gb",
+      "4.80",
+      "--chunk",
+      "128"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=228.4 ppts (8.97s) | decode=44.6 tps agg (44.6 tps/slot, 5.75s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.5 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.37s), experts=1469 VRAM / 1603 host (4.13s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 6144 VRAM + 26624 mapped host tokens (832.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1018 MiB (max_batch=128), DSpark took 62 MiB, 532 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 35.9 ms/token, copy into the card 52.5 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 29 rounds, 499 swaps"
+  },
+  {
+    "label": "chunk128_vram5.00",
+    "rc": 0,
+    "wall_s": 24.14,
+    "args": [
+      "--vram-experts-gb",
+      "5.00",
+      "--chunk",
+      "128"
+    ],
+    "env": {},
+    "tail": "[bench] backend=cuda format=strata parallel=1 gpus=1 kv=fp16 prompt=2048 gen=256 | prefill=229.3 ppts (8.93s) | decode=44.4 tps agg (44.4 tps/slot, 5.76s)\n\n[InkCUDA] expert codecs (gate_up/down code: count, mean MB): 2/2: 585, 2.18; 3/2: 1814, 2.85; 3/3: 658, 3.18; 15/15: 15, 4.48;\n[InkTier] adaptive expert tier on: 4 classes, pool 3.93 GiB, slots 140 x 2.18 MB (of 585 experts) 337 x 3.18 MB (of 658 experts) 982 x 2.85 MB (of 1814 experts) 10 x 4.48 MB (of 15 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 8.60 GB pinned (under 45% of the available RAM; available RAM 43.9 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata (SQ-10): trunk=1.87 GB (0.37s), experts=1469 VRAM / 1603 host (4.29s, hyb=1, promo=0, pf_buf=64MB), sm120_tc=0, screen=0\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.43 GiB free VRAM): global KV = 6144 VRAM + 26624 mapped host tokens (832.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1612 MiB free after load, runner+KV took 1018 MiB (max_batch=128), DSpark took 62 MiB, 532 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 38.2 ms/token, copy into the card 51.3 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 29 rounds, 499 swaps"
+  }
+]

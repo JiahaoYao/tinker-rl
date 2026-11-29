@@ -1,0 +1,312 @@
+{
+  "label": "v4_frontier_sq8_turbo",
+  "model": "inkling-2-mini-v4-frontier-sq8-turbo",
+  "mode": "inkling",
+  "boot_seconds": 27.03,
+  "suites": {
+    "speed": {
+      "health": {
+        "status": "ok",
+        "max_context": 16384,
+        "model": "inkling-2-mini-v4-frontier-sq8-turbo",
+        "family": "inkling2",
+        "images": false,
+        "api_key": false,
+        "image_generation": false,
+        "loaded": true,
+        "service": "strata"
+      },
+      "median_decode_tps": 23.9,
+      "median_short_ttft_s": 0.687,
+      "long_prompt_tokens": 2304,
+      "long_prompt_ttft_s": 3.989,
+      "long_decode_tps": 27.1,
+      "short_runs": [
+        {
+          "ttft_s": 0.626,
+          "elapsed_s": 7.57,
+          "completion_tokens": 136,
+          "prompt_tokens": 32,
+          "decode_tps": 19.6,
+          "engine_timings": {
+            "cache_n": 0,
+            "prompt_n": 32,
+            "prompt_ms": 605.0,
+            "prompt_per_token_ms": 18.906,
+            "prompt_per_second": 52.9,
+            "predicted_n": 136,
+            "predicted_ms": 6943.7,
+            "predicted_per_token_ms": 51.057,
+            "predicted_per_second": 19.6,
+            "draft_n": 193,
+            "draft_n_accepted": 59
+          },
+          "content_preview": "The Global Interpreter Lock (GIL) is a mutex in CPython that prevents multiple threads from executing Python code simultaneously, ensuring thread safety but lim"
+        },
+        {
+          "ttft_s": 0.741,
+          "elapsed_s": 7.751,
+          "completion_tokens": 192,
+          "prompt_tokens": 32,
+          "decode_tps": 27.4,
+          "engine_timings": {
+            "cache_n": 0,
+            "prompt_n": 32,
+            "prompt_ms": 724.3,
+            "prompt_per_token_ms": 22.634,
+            "prompt_per_second": 44.2,
+            "predicted_n": 192,
+            "predicted_ms": 7010.0,
+            "predicted_per_token_ms": 36.51,
+            "predicted_per_second": 27.4,
+            "draft_n": 247,
+            "draft_n_accepted": 145
+          },
+          "content_preview": "from collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    "
+        },
+        {
+          "ttft_s": 0.687,
+          "elapsed_s": 5.869,
+          "completion_tokens": 124,
+          "prompt_tokens": 29,
+          "decode_tps": 23.9,
+          "engine_timings": {
+            "cache_n": 0,
+            "prompt_n": 29,
+            "prompt_ms": 661.7,
+            "prompt_per_token_ms": 22.817,
+            "prompt_per_second": 43.8,
+            "predicted_n": 124,
+            "predicted_ms": 5185.1,
+            "predicted_per_token_ms": 41.815,
+            "predicted_per_second": 23.9,
+            "draft_n": 185,
+            "draft_n_accepted": 71
+          },
+          "content_preview": "- **Reliability**: TCP is reliable and ensures data delivery, while UDP is unreliable and does not guarantee delivery.\n- **Connection**: TCP establishes a conne"
+        }
+      ]
+    },
+    "gsm8k_fast": {
+      "benchmark": "gsm8k_fast",
+      "n": 20,
+      "effort": "none",
+      "mean_acc": 0.5,
+      "correct": 10,
+      "avg_tokens": 231.0,
+      "avg_reasoning_tokens": 198.7,
+      "elapsed_s": 143.0
+    },
+    "ifeval_fast": {
+      "benchmark": "ifeval_fast",
+      "n": 20,
+      "effort": "none",
+      "mean_acc": 0.7,
+      "correct": 14,
+      "avg_tokens": 103.7,
+      "elapsed_s": 84.9
+    },
+    "humaneval_fast": {
+      "benchmark": "humanevalplus_fast",
+      "n": 15,
+      "effort": "none",
+      "mean_acc": 0.8,
+      "correct": 12,
+      "avg_tokens": 195.1,
+      "elapsed_s": 68.9
+    },
+    "math_low": {
+      "benchmark": "aime_24_26_low",
+      "n": 12,
+      "effort": "low",
+      "mean_acc": 0.6667,
+      "correct": 8,
+      "aime24_acc": 0.6667,
+      "aime26_acc": 0.6667,
+      "avg_tokens": 1353.2,
+      "elapsed_s": 428.6
+    },
+    "swe_hard_local": {
+      "benchmark": "swe_hard_local_8t",
+      "n": 8,
+      "effort": "low",
+      "max_turns": 8,
+      "mean_acc": 0.5,
+      "passed": 4,
+      "avg_turns": 7.88,
+      "avg_tokens": 1807.0,
+      "tool_valid_rate": 1.0,
+      "elapsed_s": 595.8,
+      "per_task": [
+        {
+          "task_id": "swe_hard_git_vcs_git_01_merge3_overlapping_and_identical",
+          "repo_id": "git_vcs",
+          "ok": false,
+          "turns": 8,
+          "tokens": 4641,
+          "changed_files": []
+        },
+        {
+          "task_id": "swe_hard_git_vcs_git_02_lca_diamond_and_merge_base",
+          "repo_id": "git_vcs",
+          "ok": true,
+          "turns": 8,
+          "tokens": 2568,
+          "changed_files": [
+            "minigit/history.py"
+          ]
+        },
+        {
+          "task_id": "swe_hard_graphql_lite_gql_01_nonnull_error_bubbling_and_path",
+          "repo_id": "graphql_lite",
+          "ok": false,
+          "turns": 8,
+          "tokens": 2246,
+          "changed_files": [
+            "gqllite/executor.py"
+          ]
+        },
+        {
+          "task_id": "swe_hard_graphql_lite_gql_02_fragments_and_typename_merging",
+          "repo_id": "graphql_lite",
+          "ok": false,
+          "turns": 8,
+          "tokens": 574,
+          "changed_files": []
+        },
+        {
+          "task_id": "swe_hard_mvcc_db_mvcc_01_snapshot_isolation_and_ryow",
+          "repo_id": "mvcc_db",
+          "ok": true,
+          "turns": 8,
+          "tokens": 1016,
+          "changed_files": [
+            "mvccdb/engine.py",
+            "mvccdb/mvcc.py"
+          ]
+        },
+        {
+          "task_id": "swe_hard_mvcc_db_mvcc_02_fcw_conflict_and_lock_cleanup",
+          "repo_id": "mvcc_db",
+          "ok": true,
+          "turns": 8,
+          "tokens": 1003,
+          "changed_files": [
+            "mvccdb/engine.py"
+          ]
+        },
+        {
+          "task_id": "swe_hard_workflow_actor_flow_01_wildcard_routing_and_hash_zero",
+          "repo_id": "workflow_actor",
+          "ok": false,
+          "turns": 8,
+          "tokens": 1307,
+          "changed_files": [
+            "flownet/routing.py"
+          ]
+        },
+        {
+          "task_id": "swe_hard_workflow_actor_flow_02_saga_reverse_compensation_and_context",
+          "repo_id": "workflow_actor",
+          "ok": true,
+          "turns": 7,
+          "tokens": 1101,
+          "changed_files": [
+            "flownet/saga.py"
+          ]
+        }
+      ]
+    },
+    "real_swe_local": {
+      "benchmark": "real_swe_local_12t",
+      "n": 8,
+      "effort": "low",
+      "max_turns": 12,
+      "mean_acc": 0.5,
+      "passed": 4,
+      "avg_turns": 10.25,
+      "avg_tokens": 1018.4,
+      "tool_valid_rate": 1.0,
+      "elapsed_s": 420.2,
+      "per_task": [
+        {
+          "task_id": "realswe_jd__tenacity.0d40e76f.func_basic__j7089mgp",
+          "repo": "swesmith/jd__tenacity.0d40e76f",
+          "ok": true,
+          "turns": 12,
+          "tokens": 1109,
+          "changed_files": [
+            "tenacity/__init__.py"
+          ]
+        },
+        {
+          "task_id": "realswe_jd__tenacity.0d40e76f.func_pm_ctrl_invert_if__tv8qotg5",
+          "repo": "swesmith/jd__tenacity.0d40e76f",
+          "ok": true,
+          "turns": 6,
+          "tokens": 732,
+          "changed_files": [
+            "tenacity/__init__.py"
+          ]
+        },
+        {
+          "task_id": "realswe_marshmallow-code__marshmallow.9716fc62.func_pm_class_rm_base__4h81f9zy",
+          "repo": "swesmith/marshmallow-code__marshmallow.9716fc62",
+          "ok": true,
+          "turns": 11,
+          "tokens": 795,
+          "changed_files": [
+            "src/marshmallow/validate.py"
+          ]
+        },
+        {
+          "task_id": "realswe_marshmallow-code__marshmallow.9716fc62.lm_rewrite__h1q0va1t",
+          "repo": "swesmith/marshmallow-code__marshmallow.9716fc62",
+          "ok": false,
+          "turns": 12,
+          "tokens": 728,
+          "changed_files": []
+        },
+        {
+          "task_id": "realswe_pygments__pygments.27649ebb.combine_file__6e2yk5cv",
+          "repo": "swesmith/pygments__pygments.27649ebb",
+          "ok": false,
+          "turns": 12,
+          "tokens": 1383,
+          "changed_files": [
+            "pygments/formatters/latex.py"
+          ]
+        },
+        {
+          "task_id": "realswe_pygments__pygments.27649ebb.combine_file__ri3t8o53",
+          "repo": "swesmith/pygments__pygments.27649ebb",
+          "ok": false,
+          "turns": 12,
+          "tokens": 1015,
+          "changed_files": [
+            "pygments/lexers/shell.py"
+          ]
+        },
+        {
+          "task_id": "realswe_pytest-dev__iniconfig.16793ead.lm_rewrite__7iv595zn",
+          "repo": "swesmith/pytest-dev__iniconfig.16793ead",
+          "ok": false,
+          "turns": 12,
+          "tokens": 1961,
+          "changed_files": []
+        },
+        {
+          "task_id": "realswe_pytest-dev__iniconfig.16793ead.func_basic__4p5vyz64",
+          "repo": "swesmith/pytest-dev__iniconfig.16793ead",
+          "ok": true,
+          "turns": 5,
+          "tokens": 424,
+          "changed_files": [
+            "src/iniconfig/__init__.py"
+          ]
+        }
+      ]
+    }
+  },
+  "overall_quality_avg": 0.6111
+}

@@ -1,6 +1,6 @@
 # Phase 4 Report — `Inkling-2-Mini-v4-Frontier-Agent` (16K/32K Long-Horizon RL, Real-World OSS SWE & Local Strata)
 
-*Generated: 2026-11-29 10:24 | Compute & Storage Cost: **`$0.000000`** (`1.85B` cumulative free tokens on `thinkingmachines/Inkling-2-Mini:peft:65536:free`; `1.38B` across Phases 3–4)*
+*Generated: 2026-11-29 14:07 | Compute & Storage Cost: **`$0.000000`** (`1.85B` cumulative free tokens on `thinkingmachines/Inkling-2-Mini:peft:65536:free`; `1.38B` across Phases 3–4)*
 
 ## Executive Summary
 
@@ -101,34 +101,40 @@ All 5 models evaluated live through real HTTP `/v1/chat/completions` on a single
 | Stock Inkling-2-Mini SQ-10 (.strata, 10.5 GB) | 21.1 | 4.39s | 50.0% | 60.0% | 93.3% | 91.7% | 25.0% (2/8) | **25.0% (2/8)** | **57.5%** |
 | Local Qwen3.8-Flash-Next Q2_0 (.gguf) | 39.6 | 3.59s | 100.0% | 70.0% | 100.0% | 100.0% | 12.5% (1/8) | **50.0% (4/8)** | **72.1%** |
 | Inkling-2-Mini-v3-Unified IQ3_XXS (.gguf, 12.7 GB) | 16.1 | 18.04s | 75.0% | 65.0% | 93.3% | 100.0% | 62.5% (5/8) | **62.5% (5/8)** | **76.4%** |
-| Inkling-2-Mini-v4-Frontier IQ3_XXS (.gguf, 12.7 GB) | 16.8 | 17.90s | 55.0% | 80.0% | 93.3% | 91.7% | 62.5% (5/8) | **62.5% (5/8)** | **74.2%** |
+| Inkling-2-Mini-v4-Frontier SQ-10 (.strata, 10.5 GB, Native) | 23.3 | 3.90s | 45.0% | 60.0% | 93.3% | 83.3% | 50.0% (4/8) | **62.5% (5/8)** | **65.7%** |
+| Inkling-2-Mini-v4-Frontier SQ-9-Fast (.strata, 8.95 GB, Max tok/s) | 28.1 | 3.89s | 70.0% | 55.0% | 93.3% | 83.3% | 37.5% (3/8) | **50.0% (4/8)** | **64.9%** |
+| Inkling-2-Mini-v4-Frontier IQ3_XXS (.gguf, 12.7 GB, Max Quality) | 16.8 | 17.90s | 55.0% | 80.0% | 93.3% | 91.7% | 62.5% (5/8) | **62.5% (5/8)** | **74.2%** |
 | Inkling-2-Mini-v4-Frontier LoopCore-UD (.gguf, 11.6 GB) | 14.8 | 16.27s | 55.0% | 65.0% | 93.3% | 91.7% | 62.5% (5/8) | **62.5% (5/8)** | **71.7%** |
 
 ### Local RTX 2080 Takeaways
-- **All-Time Local IFEval Fast Record (`80.0%`):** `v4-Frontier IQ3_XXS` beat every tested local model (`v3-IQ4` `75%`, `Qwen3.8 Q2_0` `70%`, `v3-IQ3` `65%`, Stock `SQ-10` `55%`).
-- **Real-World Open-Source SWE on 8 GB VRAM (`62.5%`, `5/8`):** Both `v4-Frontier` builds solved **2.5× Stock `SQ-10` (`2/8`)** and beat **`Qwen3.8-Flash-Next Q2_0` (`4/8`)**, completing in fewer turns (`8.12` vs `8.62`) and **16% faster wall time (`721s` vs `857s`)** than `v3-IQ3` while achieving **`8/8` target source-file localization** across `tenacity`, `marshmallow`, `pygments`, and `iniconfig`.
-- **Loop-Core-Aware Quantization Validation (`LoopCore-UD`, `11.64 GB`):** Compressing the 12 1×-visited outer layers to 2-bit (`IQ2_XXS`/`IQ2_S`) while keeping the 12 3×-visited loop-core layers at `IQ3_XXS`/`IQ4_NL` achieved **0.0pp quality loss vs `IQ3_XXS`** across HumanEval+ Fast (`93.3%`), AIME 24+26 Low (`91.7%`), Live SWE-Hard (`62.5%`), and Live Real OSS SWE (`62.5%`), while trimming 2K-prompt TTFT by **`-1.63s` (`16.27s` vs `17.90s`)**.
-- **Honest Quantization Tradeoff Note (`GSM8K fast`):** While `v4-Frontier` scored `98.3%` on cloud FP16 `gsm8k_eff00` (`290` avg tok), under 3-bit local `effort=none` the `length_bonus=0.05` shaping made local GSM8K answers ultra-terse (`53` avg tok), dropping local 3-bit `GSM8K fast` to `55.0%` — setting `reasoning_effort='low'` recovers `91.7%` even on hard AIME 24+26 problems (`848` avg tok).
+- **Native `.strata` v1.1 `SQ-10` & `SQ-9-Fast` Speed Breakthrough (`src/export_strata_sq10.py`):** Reverse-engineered and bit-exact verified the 6-section 4K-aligned `.strata` v1.1 container (with embedded DSpark Block-8 drafter), cutting dense trunk VRAM from `3.93 GB` (GGUF) → `1.87 GB` (`.strata`), boosting VRAM-resident experts from `547` → **`1,469` (`SQ-10`)** and **`1,789` (`SQ-9-Fast`)**.
+- **`v4-Frontier SQ-10 (.strata, 10.47 GB)` — Primary Daily Driver:** Uses **Stock-GPTQ-Anchored Unbiased LoRA Merge** (`KLD=0.0038`, `Top-1=100%`, `1.00×` exact LoRA projection — eliminating a 500× NVFP4 exact-zero mid-riser sign-amplification bug!). Cuts 2.3K-prompt TTFT **`4.59×`** vs GGUF (**`3.90s`** vs `17.90s`), cuts boot **`3.6×`** (`12.0s` vs `43s`), boosts code DSpark decode **`1.98×`** (**`33.2 tok/s`** vs `16.8 tok/s`), and beats Stock `SQ-10` by **`+8.2pp`** (`65.7%` vs `57.5%`) — **2.5× Stock `SQ-10` on Live Real-OSS SWE (`62.5%`, `5/8`, tying GGUF `IQ3_XXS`)** and **2.0× on Live SWE-Hard (`50.0%`, `4/8`)** with `0` leaked reasoning tokens in fast mode.
+- **`v4-Frontier SQ-9-Fast (.strata, 8.95 GB)` — Max tok/s Turbo Mode:** Keeps all `15` `SF4` outliers + top `512` hottest experts at `S3_K+S2_K` permanently pinned in VRAM while packing the remaining `2,545` experts homogeneously as imatrix-weighted `S2_K+S2_K` (`1,789` VRAM experts = `58.2%` resident). Hits **`42.65 tok/s` code DSpark (`2.54×` GGUF)**, **`28.1 tok/s` live HTTP median (`31.5 tok/s` long-ctx)**, **`0.47s` short TTFT**, and **`3.89s` 2.3K TTFT** while retaining **`93.3%` HumanEval+**, **`83.3%` AIME Low**, and **`50.0%` Live Real-OSS SWE** (`64.9%` 6-suite avg — dominating an all-`S2_K` `SQ-8-Turbo` build on both live HTTP `tok/s` and quality!).
+- **`v4-Frontier IQ3_XXS (.gguf, 12.66 GB)` — Max-Quality Local Option (`74.2%` 6-suite avg):** All-time local IFEval Fast record (`80.0%`), `91.7%` AIME Low, `62.5%` Live SWE-Hard (`5/8`), and `62.5%` Live Real-OSS SWE (`5/8`) when maximum accuracy outweighs `17.9s` TTFT / `16.8 tok/s`.
 
 ### Verification & Cost Integrity Audit
-- **Strata Verification (`v4-Frontier IQ3_XXS`):** `ready=True` (`3/4` probes, boot=30.0s; fast_mode=True, coding=True, native_tool_call=True).
-- **Strata Verification (`v4-Frontier LoopCore-UD`):** `ready=True` (`4/4` probes, boot=46.5s; fast_mode=True, coding=True, native_tool_call=True).
+- **Native `.strata` Verification (`SQ-10` & `SQ-9-Fast`):** `strata-inkling --selfcheck --verify-hash` **PASS** (all 6 SHA-256 sections) + full 7-suite live RTX 2080 HTTP benchmarks (`100.0%` tool validity).
+- **Strata GGUF Verification (`v4-Frontier IQ3_XXS`):** `ready=True` (`3/4` probes, boot=30.0s; fast_mode=True, coding=True, native_tool_call=True).
 - **Tinker Billing Audit (`tinker -f json billing usage 2026-11-20 2026-11-30`):** **`$0.000000`** across **`1,852,508,375`** tokens on `thinkingmachines/Inkling-2-Mini:peft:65536:free` (`1,382,953,897` tokens in Phases 3–4) and **`$0.000000`** storage after auto-pruning superseded checkpoints (`15` clean checkpoints retained).
-- **Unit Test Suite:** `35/35` passing (`tests/test_framework.py`, `tests/test_phase3.py`, `tests/test_phase4.py`), covering anti-cheat `.git` stripping, anti-test-tampering `bwrap` verification, 0% repo/ID overlap on real OSS SWE, unified dispatch, and length-efficiency shaping.
+- **Unit Test Suite:** `36/36` passing (`tests/test_framework.py`, `tests/test_phase3.py`, `tests/test_phase4.py`), including `.strata` codec round-trip, preset layout, and Stock-GPTQ-anchored unbiased LoRA merge tests.
 
 ---
 
 ## 4. Local Strata Launchers & Artifacts
 
 ```bash
-# Primary daily driver (highest decode tok/s + 547 VRAM experts, 12.66 GB GGUF + DSpark):
-~/.local/share/strata/install/run-inkling-2-mini-v4-iq3.sh
+# Primary daily driver — Native SQ-10 (.strata, 10.47 GB, 3.90s TTFT, 23.3–33.2 tok/s, 62.5% Real-OSS SWE):
+~/.local/share/strata/install/run-inkling-2-mini-v4-sq10.sh
 
-# Smaller-disk / faster-prefill Loop-Core dynamic build (11.64 GB GGUF + DSpark):
-~/.local/share/strata/install/run-inkling-2-mini-v4-loopcore.sh
+# Max tok/s Turbo — Native SQ-9-Fast (.strata, 8.95 GB, 0.47s short TTFT, 28.1–42.7 tok/s, 1,789 VRAM experts):
+~/.local/share/strata/install/run-inkling-2-mini-v4-sq9-fast.sh
+
+# Max-quality local GGUF backup (12.66 GB IQ3_XXS + DSpark, 74.2% 6-suite avg):
+~/.local/share/strata/install/run-inkling-2-mini-v4-iq3.sh
 ```
 
 - **Champion Tinker Sampler:** `tinker://7b03f531-fd47-570d-9e6e-16890e752984:train:0/sampler_weights/phase4_v4a_long_horizon_rl_s100_best_s100`
 - **Champion Tinker State:** `tinker://7b03f531-fd47-570d-9e6e-16890e752984:train:0/weights/phase4_v4a_long_horizon_rl_s100_best_s100_state`
-- **Local GGUFs:** `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-IQ3_XXS.gguf` (`12.66 GB`), `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-LoopCore-UD.gguf` (`11.64 GB`)
-- **Archived Strata Configs:** `configs/strata/strata-inkling-2-mini-v4-iq3.json`, `configs/strata/strata-inkling-2-mini-v4-loopcore.json`
+- **Native `.strata` Builds:** `artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata` (`10.47 GB`), `artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-9-Fast.strata` (`8.95 GB`)
+- **Max-Quality GGUF Backup:** `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-IQ3_XXS.gguf` (`12.66 GB`)
+- **Archived Strata Configs:** `configs/strata/strata-inkling-2-mini-v4-sq10.json`, `configs/strata/strata-inkling-2-mini-v4-sq9-fast.json`, `configs/strata/strata-inkling-2-mini-v4-iq3.json`

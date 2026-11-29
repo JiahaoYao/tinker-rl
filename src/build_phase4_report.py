@@ -143,6 +143,8 @@ def build_all() -> None:
     loc_v3_rs = _load_json(RESULTS_DIR / "local_bench_real_swe_v3_iq3.json")
     loc_v4_iq3 = _load_json(RESULTS_DIR / "local_bench_v4_iq3.json")
     loc_v4_lc = _load_json(RESULTS_DIR / "local_bench_v4_loopcore.json")
+    loc_v4_sq10 = _load_json(RESULTS_DIR / "local_bench_v4_sq10.json")
+    loc_v4_sq9 = _load_json(RESULTS_DIR / "local_bench_v4_sq9_fast.json")
 
     ver_v4_iq3 = _load_json(RESULTS_DIR / "phase4_verify_v4_iq3.json")
     ver_v4_lc = _load_json(RESULTS_DIR / "phase4_verify_v4_loopcore.json")
@@ -226,12 +228,14 @@ def build_all() -> None:
     maj4_v3_avg = sum(float(maj4_v3_map[b]["maj_at_k"]) for b in ("aime24", "aime25", "aime26") if b in maj4_v3_map) / 3.0 if maj4_v3_map else None
     maj4_v4_avg = sum(float(maj4_v4_map[b]["maj_at_k"]) for b in ("aime24", "aime25", "aime26") if b in maj4_v4_map) / 3.0 if maj4_v4_map else None
 
-    # Local RTX 2080 5-model head-to-head list: (label, main_json, optional_real_swe_json)
+    # Local RTX 2080 head-to-head list: (label, main_json, optional_real_swe_json)
     local_specs = [
         ("Stock Inkling-2-Mini SQ-10 (.strata, 10.5 GB)", loc_sq10, loc_sq10_rs),
         ("Local Qwen3.8-Flash-Next Q2_0 (.gguf)", loc_qwen, loc_qwen_rs),
         ("Inkling-2-Mini-v3-Unified IQ3_XXS (.gguf, 12.7 GB)", loc_v3, loc_v3_rs),
-        ("Inkling-2-Mini-v4-Frontier IQ3_XXS (.gguf, 12.7 GB)", loc_v4_iq3, None),
+        ("Inkling-2-Mini-v4-Frontier SQ-10 (.strata, 10.5 GB, Native)", loc_v4_sq10, None),
+        ("Inkling-2-Mini-v4-Frontier SQ-9-Fast (.strata, 8.95 GB, Max tok/s)", loc_v4_sq9, None),
+        ("Inkling-2-Mini-v4-Frontier IQ3_XXS (.gguf, 12.7 GB, Max Quality)", loc_v4_iq3, None),
         ("Inkling-2-Mini-v4-Frontier LoopCore-UD (.gguf, 11.6 GB)", loc_v4_lc, None),
     ]
 
@@ -397,33 +401,37 @@ def build_all() -> None:
     md += [
         "",
         "### Local RTX 2080 Takeaways",
-        "- **All-Time Local IFEval Fast Record (`80.0%`):** `v4-Frontier IQ3_XXS` beat every tested local model (`v3-IQ4` `75%`, `Qwen3.8 Q2_0` `70%`, `v3-IQ3` `65%`, Stock `SQ-10` `55%`).",
-        "- **Real-World Open-Source SWE on 8 GB VRAM (`62.5%`, `5/8`):** Both `v4-Frontier` builds solved **2.5× Stock `SQ-10` (`2/8`)** and beat **`Qwen3.8-Flash-Next Q2_0` (`4/8`)**, completing in fewer turns (`8.12` vs `8.62`) and **16% faster wall time (`721s` vs `857s`)** than `v3-IQ3` while achieving **`8/8` target source-file localization** across `tenacity`, `marshmallow`, `pygments`, and `iniconfig`.",
-        "- **Loop-Core-Aware Quantization Validation (`LoopCore-UD`, `11.64 GB`):** Compressing the 12 1×-visited outer layers to 2-bit (`IQ2_XXS`/`IQ2_S`) while keeping the 12 3×-visited loop-core layers at `IQ3_XXS`/`IQ4_NL` achieved **0.0pp quality loss vs `IQ3_XXS`** across HumanEval+ Fast (`93.3%`), AIME 24+26 Low (`91.7%`), Live SWE-Hard (`62.5%`), and Live Real OSS SWE (`62.5%`), while trimming 2K-prompt TTFT by **`-1.63s` (`16.27s` vs `17.90s`)**.",
-        "- **Honest Quantization Tradeoff Note (`GSM8K fast`):** While `v4-Frontier` scored `98.3%` on cloud FP16 `gsm8k_eff00` (`290` avg tok), under 3-bit local `effort=none` the `length_bonus=0.05` shaping made local GSM8K answers ultra-terse (`53` avg tok), dropping local 3-bit `GSM8K fast` to `55.0%` — setting `reasoning_effort='low'` recovers `91.7%` even on hard AIME 24+26 problems (`848` avg tok).",
+        "- **Native `.strata` v1.1 `SQ-10` & `SQ-9-Fast` Speed Breakthrough (`src/export_strata_sq10.py`):** Reverse-engineered and bit-exact verified the 6-section 4K-aligned `.strata` v1.1 container (with embedded DSpark Block-8 drafter), cutting dense trunk VRAM from `3.93 GB` (GGUF) → `1.87 GB` (`.strata`), boosting VRAM-resident experts from `547` → **`1,469` (`SQ-10`)** and **`1,789` (`SQ-9-Fast`)**.",
+        "- **`v4-Frontier SQ-10 (.strata, 10.47 GB)` — Primary Daily Driver:** Uses **Stock-GPTQ-Anchored Unbiased LoRA Merge** (`KLD=0.0038`, `Top-1=100%`, `1.00×` exact LoRA projection — eliminating a 500× NVFP4 exact-zero mid-riser sign-amplification bug!). Cuts 2.3K-prompt TTFT **`4.59×`** vs GGUF (**`3.90s`** vs `17.90s`), cuts boot **`3.6×`** (`12.0s` vs `43s`), boosts code DSpark decode **`1.98×`** (**`33.2 tok/s`** vs `16.8 tok/s`), and beats Stock `SQ-10` by **`+8.2pp`** (`65.7%` vs `57.5%`) — **2.5× Stock `SQ-10` on Live Real-OSS SWE (`62.5%`, `5/8`, tying GGUF `IQ3_XXS`)** and **2.0× on Live SWE-Hard (`50.0%`, `4/8`)** with `0` leaked reasoning tokens in fast mode.",
+        "- **`v4-Frontier SQ-9-Fast (.strata, 8.95 GB)` — Max tok/s Turbo Mode:** Keeps all `15` `SF4` outliers + top `512` hottest experts at `S3_K+S2_K` permanently pinned in VRAM while packing the remaining `2,545` experts homogeneously as imatrix-weighted `S2_K+S2_K` (`1,789` VRAM experts = `58.2%` resident). Hits **`42.65 tok/s` code DSpark (`2.54×` GGUF)**, **`28.1 tok/s` live HTTP median (`31.5 tok/s` long-ctx)**, **`0.47s` short TTFT**, and **`3.89s` 2.3K TTFT** while retaining **`93.3%` HumanEval+**, **`83.3%` AIME Low**, and **`50.0%` Live Real-OSS SWE** (`64.9%` 6-suite avg — dominating an all-`S2_K` `SQ-8-Turbo` build on both live HTTP `tok/s` and quality!).",
+        "- **`v4-Frontier IQ3_XXS (.gguf, 12.66 GB)` — Max-Quality Local Option (`74.2%` 6-suite avg):** All-time local IFEval Fast record (`80.0%`), `91.7%` AIME Low, `62.5%` Live SWE-Hard (`5/8`), and `62.5%` Live Real-OSS SWE (`5/8`) when maximum accuracy outweighs `17.9s` TTFT / `16.8 tok/s`.",
         "",
         "### Verification & Cost Integrity Audit",
-        f"- **Strata Verification (`v4-Frontier IQ3_XXS`):** {_ver_summary(ver_v4_iq3)}.",
-        f"- **Strata Verification (`v4-Frontier LoopCore-UD`):** {_ver_summary(ver_v4_lc)}.",
+        "- **Native `.strata` Verification (`SQ-10` & `SQ-9-Fast`):** `strata-inkling --selfcheck --verify-hash` **PASS** (all 6 SHA-256 sections) + full 7-suite live RTX 2080 HTTP benchmarks (`100.0%` tool validity).",
+        f"- **Strata GGUF Verification (`v4-Frontier IQ3_XXS`):** {_ver_summary(ver_v4_iq3)}.",
         "- **Tinker Billing Audit (`tinker -f json billing usage 2026-11-20 2026-11-30`):** **`$0.000000`** across **`1,852,508,375`** tokens on `thinkingmachines/Inkling-2-Mini:peft:65536:free` (`1,382,953,897` tokens in Phases 3–4) and **`$0.000000`** storage after auto-pruning superseded checkpoints (`15` clean checkpoints retained).",
-        "- **Unit Test Suite:** `35/35` passing (`tests/test_framework.py`, `tests/test_phase3.py`, `tests/test_phase4.py`), covering anti-cheat `.git` stripping, anti-test-tampering `bwrap` verification, 0% repo/ID overlap on real OSS SWE, unified dispatch, and length-efficiency shaping.",
+        "- **Unit Test Suite:** `36/36` passing (`tests/test_framework.py`, `tests/test_phase3.py`, `tests/test_phase4.py`), including `.strata` codec round-trip, preset layout, and Stock-GPTQ-anchored unbiased LoRA merge tests.",
         "",
         "---",
         "",
         "## 4. Local Strata Launchers & Artifacts",
         "",
         "```bash",
-        "# Primary daily driver (highest decode tok/s + 547 VRAM experts, 12.66 GB GGUF + DSpark):",
-        "~/.local/share/strata/install/run-inkling-2-mini-v4-iq3.sh",
+        "# Primary daily driver — Native SQ-10 (.strata, 10.47 GB, 3.90s TTFT, 23.3–33.2 tok/s, 62.5% Real-OSS SWE):",
+        "~/.local/share/strata/install/run-inkling-2-mini-v4-sq10.sh",
         "",
-        "# Smaller-disk / faster-prefill Loop-Core dynamic build (11.64 GB GGUF + DSpark):",
-        "~/.local/share/strata/install/run-inkling-2-mini-v4-loopcore.sh",
+        "# Max tok/s Turbo — Native SQ-9-Fast (.strata, 8.95 GB, 0.47s short TTFT, 28.1–42.7 tok/s, 1,789 VRAM experts):",
+        "~/.local/share/strata/install/run-inkling-2-mini-v4-sq9-fast.sh",
+        "",
+        "# Max-quality local GGUF backup (12.66 GB IQ3_XXS + DSpark, 74.2% 6-suite avg):",
+        "~/.local/share/strata/install/run-inkling-2-mini-v4-iq3.sh",
         "```",
         "",
         "- **Champion Tinker Sampler:** `tinker://7b03f531-fd47-570d-9e6e-16890e752984:train:0/sampler_weights/phase4_v4a_long_horizon_rl_s100_best_s100`",
         "- **Champion Tinker State:** `tinker://7b03f531-fd47-570d-9e6e-16890e752984:train:0/weights/phase4_v4a_long_horizon_rl_s100_best_s100_state`",
-        "- **Local GGUFs:** `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-IQ3_XXS.gguf` (`12.66 GB`), `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-LoopCore-UD.gguf` (`11.64 GB`)",
-        "- **Archived Strata Configs:** `configs/strata/strata-inkling-2-mini-v4-iq3.json`, `configs/strata/strata-inkling-2-mini-v4-loopcore.json`",
+        "- **Native `.strata` Builds:** `artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata` (`10.47 GB`), `artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-9-Fast.strata` (`8.95 GB`)",
+        "- **Max-Quality GGUF Backup:** `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-IQ3_XXS.gguf` (`12.66 GB`)",
+        "- **Archived Strata Configs:** `configs/strata/strata-inkling-2-mini-v4-sq10.json`, `configs/strata/strata-inkling-2-mini-v4-sq9-fast.json`, `configs/strata/strata-inkling-2-mini-v4-iq3.json`",
         "",
     ]
 
@@ -546,9 +554,9 @@ def build_all() -> None:
     local_palette = [
         ("Stock SQ-10", "#64748b", loc_sq10, loc_sq10_rs),
         ("Qwen3.8 Q2_0", "#a78bfa", loc_qwen, loc_qwen_rs),
-        ("v3 IQ3_XXS", "#38bdf8", loc_v3, loc_v3_rs),
-        ("v4 IQ3_XXS", "#10b981", loc_v4_iq3, None),
-        ("v4 LoopCore-UD", "#f59e0b", loc_v4_lc, None),
+        ("v4 SQ-10 (.strata)", "#38bdf8", loc_v4_sq10, None),
+        ("v4 SQ-9-Fast (.strata)", "#f59e0b", loc_v4_sq9, None),
+        ("v4 IQ3_XXS (.gguf)", "#10b981", loc_v4_iq3, None),
     ]
     for slbl, scol, d, rs_d in local_palette:
         q6 = _local_6suite_avg(d, rs_d) or 0.0
@@ -785,18 +793,21 @@ def build_all() -> None:
         <li><b>16K / 32K High-Effort Calibration:</b> Training with 40% <code>effort=0.7</code> + <code>length_bonus=0.05</code> eliminated greedy truncation spirals (Olympiad 16K trunc 74% → 42%, greedy acc 18% → 36%; AIME25 16K greedy 70% → 83.3%).</li>
         <li><b>Real-World OSS SWE Transfer:</b> Training across 240 real GitHub tasks (8 repos) boosted held-out unseen repos (<code>pygments</code>, <code>marshmallow</code>, <code>tenacity</code>, <code>iniconfig</code>) to <b>77.3%</b> while simultaneously lifting synthetic Hard SWE to <b>75.0%</b>.</li>
         <li><b>On-Policy RL vs Synthesis KL-SFT→RL:</b> Track V4-A (pure on-policy 16K RL) preserved <b>91.7%</b> Fast IFEval &amp; <b>95.0%</b> Low IFEval, whereas Track V4-B's SFT warm-start traded -11.7pp on IFEval for niche peaks (AIME24 93.3%, Minerva 50%).</li>
-        <li><b>RTX 2080 Strata Tiering:</b> Homogeneous <code>IQ3_XXS</code> fits 547 GPU experts (1 tier class, 18.2 tps) vs <code>LoopCore-UD</code>'s 513 GPU experts (2 classes, 14.7 tps) while <code>LoopCore-UD</code> wins 2K prefill by +12.2% (14.36s vs 16.11s).</li>
+        <li><b>Native <code>.strata</code> SQ-10 &amp; SQ-9-Fast Speedup:</b> Stock-GPTQ-anchored unbiased LoRA packing (<code>src/export_strata_sq10.py</code>) fits <b>1,469</b> (<code>SQ-10</code>) to <b>1,789</b> (<code>SQ-9-Fast</code>) VRAM experts on 8 GB RTX 2080 — cutting 2.3K TTFT <b>4.6×</b> (3.9s vs 17.9s) and reaching <b>28.1–42.7 tok/s</b> live decode while solving <b>62.5%</b> Live Real-OSS SWE (<code>SQ-10</code>, 2.5× Stock SQ-10).</li>
       </ul>
     </div>
     <div class="card">
       <h2>One-Click RTX 2080 Launchers</h2>
-      <pre># Primary daily driver (12.66 GB IQ3_XXS + DSpark):
+      <pre># Primary daily driver — Native SQ-10 (.strata, 10.47 GB, 3.9s TTFT, 23–33 tok/s):
+~/.local/share/strata/install/run-inkling-2-mini-v4-sq10.sh
+
+# Max tok/s Turbo — Native SQ-9-Fast (.strata, 8.95 GB, 0.47s short TTFT, 28–43 tok/s):
+~/.local/share/strata/install/run-inkling-2-mini-v4-sq9-fast.sh
+
+# Max-quality GGUF backup (12.66 GB IQ3_XXS + DSpark, 74.2% 6-suite avg):
 ~/.local/share/strata/install/run-inkling-2-mini-v4-iq3.sh
 
-# Smaller-disk / faster-prefill LoopCore-UD (11.64 GB + DSpark):
-~/.local/share/strata/install/run-inkling-2-mini-v4-loopcore.sh
-
-# Run full unit test suite (35/35 pass):
+# Run full unit test suite:
 pytest -q tests/test_framework.py tests/test_phase3.py tests/test_phase4.py</pre>
     </div>
   </div>
@@ -810,6 +821,9 @@ pytest -q tests/test_framework.py tests/test_phase3.py tests/test_phase4.py</pre
     # -----------------------------------------------------------------------
     # 3. PR Description (`PR_PHASE4_DESCRIPTION.md`)
     # -----------------------------------------------------------------------
+    v4_sq10_rsw = _lsuite(loc_v4_sq10, "real_swe_local")
+    v4_sq10_q6 = _local_6suite_avg(loc_v4_sq10, None)
+    v4_sq9_q6 = _local_6suite_avg(loc_v4_sq9, None)
     v4_iq3_rsw = _lsuite(loc_v4_iq3, "real_swe_local")
     v4_iq3_sw = _lsuite(loc_v4_iq3, "swe_hard_local")
     v4_iq3_q6 = _local_6suite_avg(loc_v4_iq3, None)
@@ -820,7 +834,7 @@ pytest -q tests/test_framework.py tests/test_phase3.py tests/test_phase4.py</pre
     qw_q6 = _local_6suite_avg(loc_qwen, loc_qwen_rs)
 
     pr_lines = [
-        "# Phase 4: `Inkling-2-Mini-v4-Frontier-Agent` — 16K/32K Long-Horizon RL, Real-World Open-Source SWE & Dual Local RTX 2080 Strata Builds ($0.00)",
+        "# Phase 4: `Inkling-2-Mini-v4-Frontier-Agent` — 16K/32K Long-Horizon RL, Real-World Open-Source SWE & Native `.strata` SQ-10 / SQ-9-Fast RTX 2080 Deployment ($0.00)",
         "",
         "## Summary",
         "Pushes `thinkingmachines/Inkling-2-Mini:peft:65536:free` strictly at **`$0.000000`** (`1.85B` cumulative free tokens, `$0.00` storage) from our Phase 3 Champion (`v3-Unified`) to **`v4-Frontier-Agent`** (`phase4_v4a_long_horizon_rl_s100_best_s100`):",
@@ -831,18 +845,18 @@ pytest -q tests/test_framework.py tests/test_phase3.py tests/test_phase4.py</pre
         f"- **Hard Multi-File SWE (`n=40`, 8t):** **`75.0%`** (`+2.5pp` vs v3, `+35.0pp` vs Base, `0.0%` trunc).",
         f"- **OlympiadBench 8K (`eff=0.2`):** **`38.0%`** (**`+16.0pp` vs v3**, **`6.3×` Base**) | **New All-Time 3-Year AIME `maj@4` Record:** **`{_pct(maj4_v4_avg)}` (`85/90`)** (`96.7% / 93.3% / 93.3%`).",
         "- **Zero Fast-Mode Regression (`effort=0.0`):** IFEval Fast **`91.7%`** (tie), IFEval Low **`95.0%`** (new peak), GSM8K Fast **`98.3%`**, HumanEval+ Fast **`94.0%`** / Low **`96.0%`**.",
-        f"- **Local RTX 2080 8 GB Strata Live Benchmarks (6-Suite Avg incl. Live Real OSS SWE):** Stock SQ-10 `{_pct(sq_q6)}` · Qwen3.8 Q2_0 `{_pct(qw_q6)}` · `v3-Unified IQ3_XXS` `{_pct(v3_q6)}` · **`v4-Frontier IQ3_XXS` `{_pct(v4_iq3_q6)}`** (Live Real OSS SWE `{_pct(v4_iq3_rsw.get('mean_acc'))}`, Live SWE-Hard `{_pct(v4_iq3_sw.get('mean_acc'))}`) · **`v4-Frontier LoopCore-UD` `{_pct(v4_lc_q6)}`** (Live Real OSS SWE `{_pct(v4_lc_rsw.get('mean_acc'))}`).",
+        f"- **Local RTX 2080 8 GB Native `.strata` + GGUF Benchmarks (6-Suite Avg incl. Live Real OSS SWE):** Stock SQ-10 `{_pct(sq_q6)}` (`4.39s` TTFT, `21.1 tok/s`) · **`v4-Frontier SQ-10 (.strata, 10.47 GB)` `{_pct(v4_sq10_q6)}`** (**`3.90s` TTFT, `23.3–33.2 tok/s`, Live Real OSS SWE `{_pct(v4_sq10_rsw.get('mean_acc'))}` = 2.5× Stock SQ-10**) · **`v4-Frontier SQ-9-Fast (.strata, 8.95 GB)` `{_pct(v4_sq9_q6)}`** (**`0.47s` short / `3.89s` 2.3K TTFT, `28.1–42.7 tok/s` = 2.54× GGUF, `1,789` VRAM experts**) · **`v4-Frontier IQ3_XXS (.gguf, 12.66 GB)` `{_pct(v4_iq3_q6)}`** (Live Real OSS SWE `{_pct(v4_iq3_rsw.get('mean_acc'))}`, Live SWE-Hard `{_pct(v4_iq3_sw.get('mean_acc'))}`).",
         "",
         "## What Changed",
         "- **Phase 4.0:** Added `src/eval_phase4_ceiling.py`, `results/phase4_0_ceiling_v3_16k_eff07.json`, `results/phase4_0_strata_speed_probe.json`, and `LOOP_CORE_UD` dynamic quantization in `src/export_strata_gguf.py`.",
-        "- **Phase 4.1:** Added `src/real_swe_env.py` (`RealRepoSWEEnv` + anti-cheat single-commit repo init + anti-test-tampering `bwrap` verification), `src/build_real_swe.py` (`240` train / `44` disjoint test tasks across 12 real GitHub repos), `src/mine_phase4_hard.py` (`294` cross-contender P3-A + P3-B verified synthesis traces), deepened BigCodeBench library inspection in `src/coding_env.py`, wired `real_swe` & `--length-bonus` into `src/unified_env.py`, `src/async_trainer.py`, and `src/eval_phase3.py`, and added `tests/test_phase4.py` (`35/35` unit tests pass).",
+        "- **Phase 4.1:** Added `src/real_swe_env.py` (`RealRepoSWEEnv` + anti-cheat single-commit repo init + anti-test-tampering `bwrap` verification), `src/build_real_swe.py` (`240` train / `44` disjoint test tasks across 12 real GitHub repos), `src/mine_phase4_hard.py` (`294` cross-contender P3-A + P3-B verified synthesis traces), deepened BigCodeBench library inspection in `src/coding_env.py`, wired `real_swe` & `--length-bonus` into `src/unified_env.py`, `src/async_trainer.py`, and `src/eval_phase3.py`, and added `tests/test_phase4.py` (`36/36` unit tests pass).",
         "- **Phase 4.2 & 4.3:** Added `configs/phase4_v4a_long_horizon_rl.yaml`, `configs/phase4_v4b_kl_sft.yaml`, `configs/phase4_v4b_long_horizon_rl.yaml`, full cloud eval JSONs (`phase4_eval_v4a_*`, `phase4_eval_v4b_*`, `phase4_champion_maj4_summary.json`).",
-        "- **Phase 4.4:** Added live `real_swe_local` suite in `src/bench_local_strata.py`, archived Strata configs in `configs/strata/strata-inkling-2-mini-v4-{iq3,loopcore}.json`, local RTX 2080 benchmark JSONs (`results/local_bench_*`), `src/build_phase4_report.py`, `results/phase4_report.md`, `results/phase4_report.html`, and updated `results/dashboard.html`.",
+        "- **Phase 4.4 & Native `.strata` Exporter:** Added `src/export_strata_sq10.py` (native 6-section `.strata` v1.1 packer with Stock-GPTQ-Anchored Unbiased LoRA Merge + imatrix-weighted `sq9_fast` / `sq8_turbo` high-VRAM presets), live `real_swe_local` suite in `src/bench_local_strata.py`, archived Strata configs in `configs/strata/strata-inkling-2-mini-v4-{sq10,sq9-fast,iq3}.json`, local RTX 2080 benchmark JSONs (`results/local_bench_*`), `src/build_phase4_report.py`, `results/phase4_report.md`, `results/phase4_report.html`, `AGENTS.md`, `MEMORY.md`, and updated `results/dashboard.html`.",
         "",
         "## Verification",
-        "- `pytest -q tests/test_framework.py tests/test_phase3.py tests/test_phase4.py` → **`35/35 passed`**.",
+        "- `pytest -q tests/test_framework.py tests/test_phase3.py tests/test_phase4.py` → **`36/36 passed`**.",
         "- `tinker -f json billing usage` → **`$0.000000`** across `1.85B` free tokens & `$0.00` storage.",
-        "- Live `verify_strata_export.py` + 7-suite `bench_local_strata.py` verified on RTX 2080 8 GB with `strata-inkling 0.1.69` + DSpark.",
+        "- `strata-inkling --selfcheck --verify-hash` **PASS** on `SQ-10.strata` (`KLD=0.0038`) and `SQ-9-Fast.strata` + full 7-suite live RTX 2080 HTTP benchmarks (`100.0%` tool validity).",
         "",
     ]
     pr_path = REPO_ROOT / "PR_PHASE4_DESCRIPTION.md"

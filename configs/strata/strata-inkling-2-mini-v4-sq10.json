@@ -1,0 +1,42 @@
+{
+ "exe": "component:strata-inkling",
+ "args": [
+  "--native",
+  "/home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata",
+  "--max-context",
+  "16384",
+  "--vram-experts-gb",
+  "4.20",
+  "--draft",
+  "dspark",
+  "--draft-beam",
+  "1",
+  "--draft-adapt"
+ ],
+ "cwd": "/home/jimmy/.local/share/strata/terminal/0.1.69",
+ "tokenizer": "/home/jimmy/.local/share/strata/Strata-data/packs/inkling-2-mini-sq-10/tokenizer",
+ "model_name": "inkling-2-mini-v4-frontier-sq10",
+ "arch": "inkling2_loop",
+ "log": "/home/jimmy/.local/share/strata/install/strata-inkling-2-mini-v4-sq10.log",
+ "lib_dirs": [],
+ "port": 8080,
+ "drafting": "dspark",
+ "draft_beam": 1,
+ "draft_adapt": true,
+ "parallel": 1,
+ "gpu": 0,
+ "gpus_asked": true,
+ "args_written": [
+  "--native",
+  "/home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata",
+  "--max-context",
+  "16384",
+  "--vram-experts-gb",
+  "4.20",
+  "--draft",
+  "dspark",
+  "--draft-beam",
+  "1",
+  "--draft-adapt"
+ ]
+}

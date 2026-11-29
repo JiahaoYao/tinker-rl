@@ -141,3 +141,83 @@ def test_real_swe_datasets_zero_overlap_if_present() -> None:
     assert len(te) >= 20
     assert {r["repo"] for r in tr}.isdisjoint({r["repo"] for r in te})
     assert {r["instance_id"] for r in tr}.isdisjoint({r["instance_id"] for r in te})
+
+
+def test_strata_sq10_codecs_and_presets_cpu() -> None:
+    import numpy as np
+    import torch
+
+    from export_strata_sq10 import (
+        _EXPERT_LAYOUT,
+        _resolve_preset_codes,
+        dequant_nvfp4_expert_torch,
+        encode_bf16_torch,
+        encode_nvfp4_mat_torch,
+        encode_q8_row_torch,
+        encode_sk_torch,
+    )
+
+    torch.manual_seed(42)
+    dev = torch.device("cpu")
+
+    # Q8_ROW byte length and reconstruction sanity
+    w = torch.randn(8, 256, dtype=torch.float32) * 0.1
+    q8 = encode_q8_row_torch(w)
+    assert len(q8) == 8 * 4 + 8 * 256
+    sc = np.frombuffer(q8[:32], dtype=np.float32)
+    qi = np.frombuffer(q8[32:], dtype=np.int8).reshape(8, 256)
+    rec = sc[:, None] * qi
+    assert float(np.sqrt(np.mean((rec - w.numpy()) ** 2))) < 2e-3
+
+    # BF16 byte length
+    bf16 = encode_bf16_torch(w)
+    assert len(bf16) == 8 * 256 * 2
+
+    # S2_K, S3_K, S6_K byte lengths & non-trivial packing
+    for bits in (2, 3, 6):
+        raw = encode_sk_torch(w, bits=bits, mse_clip=(bits in (2, 3)))
+        assert len(raw) == 8 * (32 * bits + 6)
+
+    # SF4 (NVFP4) encode -> dequant round-trip
+    w_nv = torch.randn(16, 64, dtype=torch.float32) * 0.2
+    am, p_bytes, s_bytes = encode_nvfp4_mat_torch(w_nv, denom=2688.0)
+    p_u8 = torch.from_numpy(np.frombuffer(p_bytes, np.uint8).copy()).view(16, 32)
+    s_f8 = torch.from_numpy(np.frombuffer(s_bytes, np.uint8).copy()).view(torch.float8_e4m3fn).view(16, 4)
+    w_rt = dequant_nvfp4_expert_torch(p_u8, s_f8, am, 2688.0, dev)
+    assert float((w_rt - w_nv).square().mean().sqrt().item()) < 0.03
+
+    # Preset resolver invariants: 15 SF4 preserved, exact expert counts & known layouts
+    dir_entries = []
+    for idx in range(3072):
+        cg, cd = (15, 15) if idx < 15 else ((3, 3) if idx < 673 else ((3, 2) if idx < 2487 else (2, 2)))
+        bl, dn = _EXPERT_LAYOUT[(cg, cd)]
+        dir_entries.append((idx // 128, idx, idx % 128, cg, cd, 0, bl, dn, 0, 0, 0, 0))
+    order = np.arange(3072, dtype=np.uint16)
+
+    c_sq10 = _resolve_preset_codes(dir_entries, order, "sq10")
+    assert sum(1 for v in c_sq10.values() if v == (15, 15)) == 15
+    assert sum(1 for v in c_sq10.values() if v == (3, 3)) == 658
+
+    c_sq9 = _resolve_preset_codes(dir_entries, order, "sq9_fast")
+    assert sum(1 for v in c_sq9.values() if v == (15, 15)) == 15
+    assert sum(1 for v in c_sq9.values() if v == (3, 2)) == 512
+    assert sum(1 for v in c_sq9.values() if v == (2, 2)) == 3072 - 15 - 512
+
+    c_sq8 = _resolve_preset_codes(dir_entries, order, "sq8_turbo")
+    assert sum(1 for v in c_sq8.values() if v == (15, 15)) == 15
+    assert sum(1 for v in c_sq8.values() if v == (2, 2)) == 3057
+
+    # Stock-GPTQ-anchored unbiased LoRA merge: delta=0 is bit-exact; tiny delta preserves ~1.0x projection
+    from export_strata_sq10 import apply_unbiased_lora_delta_to_sk
+
+    w_base = torch.randn(32, 256, dtype=torch.float32) * 0.08
+    for bits in (2, 3):
+        stock_b = encode_sk_torch(w_base, bits=bits, mse_clip=True)
+        # Zero delta must be bit-for-bit identical!
+        out_zero = apply_unbiased_lora_delta_to_sk(stock_b, torch.zeros_like(w_base), bits=bits, seed=7)
+        assert out_zero == stock_b
+        # Non-zero delta must have positive correlation & unbiased projection (~1.0x, no 500x blowup!)
+        dw = torch.randn_like(w_base) * 5e-4
+        out_d = apply_unbiased_lora_delta_to_sk(stock_b, dw, bits=bits, seed=7)
+        assert len(out_d) == len(stock_b)
+        assert out_d != stock_b

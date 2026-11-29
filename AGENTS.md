@@ -81,6 +81,7 @@ tinker-math-rl/
 │   ├── eval_phase3.py               # 19-benchmark 6-axis cloud evaluator (`--axes real_swe swe ...`)
 │   ├── eval_phase4_ceiling.py       # 16K/32K `effort=0.7` + `maj@4` high-effort cloud evaluator
 │   ├── eval_math.py                 # Standalone math & `maj@k` evaluator (AIME24/25/26, Olympiad, etc.)
+│   ├── export_strata_sq10.py        # Native .strata v1.1 SQ-10 / SQ-9-Fast / SQ-8-Turbo packer (Stock-GPTQ-anchored LoRA!)
 │   ├── export_strata_gguf.py        # Streaming Tinker PEFT LoRA -> BF16 -> imatrix -> IQ3_XXS / LOOP_CORE_UD
 │   ├── verify_strata_export.py      # Live Strata smoke verifier (`/health`, DSpark, efforts, tools)
 │   ├── bench_local_strata.py        # 7-suite live RTX 2080 benchmark (incl. `swe_hard_local` & `real_swe_local`)
@@ -140,7 +141,7 @@ SAMPLER="<tinker://.../sampler_weights/...>"
   --out-dir results/my_maj4
 ```
 
-### D. Export Champion PEFT LoRA → Local Strata GGUF → RTX 2080 Benchmark
+### D. Export Champion PEFT LoRA → Native `.strata` (`SQ-10` / `SQ-9-Fast`) & Optional GGUF → RTX 2080 Benchmark
 ```bash
 set -a && source /home/jimmy/.secrets && set +a
 cd /home/jimmy/Documents/Github/tinker-math-rl
@@ -149,10 +150,27 @@ cd /home/jimmy/Documents/Github/tinker-math-rl
 tinker checkpoint download --output artifacts/phase5_champion_lora \
   "tinker://<run_id>:train:0/weights/<best_state_name>"
 
-# 2. Ensure >= 85 GiB free disk (53 GB BF16 + 27 GB temp Q8_0 imatrix, auto-deleted after quant)
-df -h /home/jimmy
+# 2. Pack directly into Native .strata v1.1 SQ-10 (~67s on RTX 2080 CUDA! 10.47 GB, 3.90s TTFT, 23–33 tok/s)
+#    Preserves 100% of Stock SQ-10 Hessian-GPTQ base codes + embedded DSpark drafter + exact 1.00x unbiased LoRA merge!
+/home/jimmy/anaconda3/envs/dl/bin/python src/export_strata_sq10.py \
+  --lora-dir "artifacts/phase5_champion_lora/<downloaded_subdir>" \
+  --preset sq10 --build-name SQ-10 \
+  --out-strata artifacts/phase5_strata/Inkling-2-Mini-v5-SQ-10.strata \
+  --device cuda
 
-# 3. Stream-merge 217/217 LoRA pairs + fresh imatrix + quantize IQ3_XXS (and optionally LOOP_CORE_UD)
+# 2b. (Optional Max tok/s Turbo preset: SQ-9-Fast, 8.95 GB, 1,789 VRAM experts, 28.1–42.7 tok/s)
+/home/jimmy/anaconda3/envs/dl/bin/python src/export_strata_sq10.py \
+  --lora-dir "artifacts/phase5_champion_lora/<downloaded_subdir>" \
+  --imatrix artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier.imatrix \
+  --preset sq9_fast --build-name SQ-10 \
+  --out-strata artifacts/phase5_strata/Inkling-2-Mini-v5-SQ-9-Fast.strata \
+  --device cuda
+
+# 2c. Verify all 6 SHA-256 section hashes & CUDA forward self-check
+/home/jimmy/.local/share/strata/components/shapes/inkling2/engine/0.1.69-linux-x86_64-cuda-cuda13/strata-inkling \
+  --selfcheck --verify-hash --native artifacts/phase5_strata/Inkling-2-Mini-v5-SQ-10.strata
+
+# 3. (Optional max-quality GGUF backup; needs >= 85 GiB free disk during temp BF16/Q8_0 conversion)
 /home/jimmy/anaconda3/envs/dl/bin/python src/export_strata_gguf.py \
   --base-dir artifacts/base_inkling2_mini \
   --lora-dir "artifacts/phase5_champion_lora/<downloaded_subdir>" \
@@ -164,11 +182,11 @@ df -h /home/jimmy
 # 4. Verify GPU is free (<500 MiB) then run full 7-suite live RTX 2080 benchmark
 nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu --format=csv,noheader
 /home/jimmy/anaconda3/envs/dl/bin/python src/bench_local_strata.py \
-  --label v5_iq3 \
-  --gguf artifacts/phase5_gguf/Inkling-2-Mini-v5-IQ3_XXS.gguf \
+  --label v5_sq10 \
+  --strata-config /home/jimmy/.local/share/strata/install/strata-inkling-2-mini-v4-sq10.json \
   --port 18087 --mode inkling \
   --suites speed gsm8k_fast ifeval_fast humaneval_fast math_low swe_hard_local real_swe_local \
-  --out-json results/local_bench_v5_iq3.json
+  --out-json results/local_bench_v5_sq10.json
 ```
 
 ### E. Regenerate Reports & Static Dashboard
@@ -190,11 +208,12 @@ cd /home/jimmy/Documents/Github/tinker-math-rl
    - Always pass `-o addopts=''` to `pytest` so upstream `pyproject.toml` flags like `--cov` don't crash in the sandbox.
    - Always strip upstream `.git` and initialize a fresh single-commit buggy repo (`prepare_buggy_repo_copy(..., init_clean_git=True)`) so `git diff` works while `git log`/`git checkout` cannot leak gold fixes.
    - Some upstream repos fail under Python 3.12 (e.g. `mahmoud__boltons`); `src/build_real_swe.py` uses a 3-task fail-fast probe to drop incompatible repos automatically.
-6. **Strata `0.1.69` on RTX 2080 (`sm_75` Turing):**
-   - `strata_pack.py` / `iq_pack.py` target Strata's Qwen/Swift PLE engine, **not** `strata-inkling`. Custom Inkling-2-Mini builds run via `.gguf` (`--native <path.gguf>`).
-   - Native `fp16` KV cache outperforms `fp8` and `k8v4` on Turing (`sm_75` has no native FP8 tensor cores).
-   - Homogeneous `IQ3_XXS` uses **1 tier class** (`547–599` GPU experts in `1.80–2.20 GiB`, `10.83 GB` pinned host RAM, `16.8–18.7 tok/s`), whereas mixed-precision `LoopCore-UD` splits into **2 tier classes** (`513–556` GPU experts, `12.29 GB` pinned host RAM, `14.8–17.5 tok/s`, `-1.63s` faster 2K TTFT).
-   - `verify_strata_export.py` uses a strict 512-token cap on `math_low`, which can occasionally wrap up early on harder proofs even when the export is 100% healthy — inspect individual probes (`fast_mode_none`, `coding_low`, `native_tool_call`) and run `bench_local_strata.py` for real accuracy.
+6. **Strata `0.1.69` on RTX 2080 (`sm_75` Turing) & Native `.strata` Packing (`src/export_strata_sq10.py`):**
+   - `strata_pack.py` / `iq_pack.py` target Strata's Qwen/Swift PLE engine, **not** `strata-inkling`. To pack custom Inkling-2-Mini weights into native 6-section `.strata` v1.1 (with embedded DSpark drafter and `1.87 GB` `Q8_ROW`/`S6_K` dense trunk vs `3.93 GB` GGUF BF16 trunk), use **`src/export_strata_sq10.py`**!
+   - **CRITICAL NVFP4 Exact-Zero Mid-Riser Bug (ALREADY FIXED in `export_strata_sq10.py` — NEVER regress!):** `6.89%` of NVFP4 base weights (`layers 0..19`) are exact `0.0`, which sits dead on the half-integer tie boundary of mid-riser `S2_K` (`1.5`) and `S3_K` (`3.5`). Naive `round((0.0 + dW_lora)/step + qmax)` sign-amplifies tiny `±0.000027` LoRA updates by **`280×–1,500×`** (`corr(q, sign(dW)) = 1.0000`), destroying multi-turn SWE tool calling! Always keep `apply_unbiased_lora_delta_to_sk()` (Stock-GPTQ-Anchored Unbiased LoRA Merge: preserves 100% of Stock SQ-10 Hessian-GPTQ base codes + exact `1.00×` unbiased stochastic delta -> `KLD = 0.0038`, `Top-1 = 100%`) and near-zero unbiased rounding in `encode_sk_torch()` for bit-width-changing presets (`sq9_fast`).
+   - Native `fp16` KV cache + `--max-context 16384 --vram-experts-gb 4.20 --draft dspark --draft-beam 1 --draft-adapt` is the optimal zero-loss RTX 2080 config (`strata-inkling 0.1.69` caps the expert VRAM pool at `3.93 GiB` on 8 GB cards regardless of `--vram-reserve-mib`).
+   - Inside that `3.93 GiB` pool: **`SQ-10`** (`10.47 GB`) fits **`1,469`** experts (`47.8%`, `3.90s` TTFT, `23.3–33.2 tok/s`, `62.5%` Live Real-OSS SWE); **`SQ-9-Fast`** (`8.95 GB`, top-512 hot `S3_K+S2_K` + 15 `SF4` + 2,545 unified `S2_K`) fits **`1,789`** experts (`58.2%`, `0.47s` short / `3.89s` 2.3K TTFT, **`28.1–42.7 tok/s`** = `2.54×` GGUF, `64.9%` avg — strictly dominating all-`S2_K` `SQ-8-Turbo` on both live HTTP `tok/s` and quality!).
+   - Beware synthetic `strata-inkling --bench` alone: greedy token loops can halve adaptive tiering rounds (`29` vs `50`) and inflate synthetic `tok/s`; always verify speed on real code/chat prompts (`strata_control/inkling_probe.py`) and live HTTP (`src/bench_local_strata.py`).
 7. **Protecting Fast Mode (`effort=0.0`) & Local 3-Bit Arithmetic:**
    - Keep `effort=0.0` sampling probability `>= 0.15–0.22` and `ifeval` weight `>= 0.13–0.15` in unified RL mixes to prevent IFEval drift.
    - Global `length_bonus=0.05` dramatically cuts 16K `effort=0.7` truncation (`74% → 42%`), but makes `effort=0.0` GSM8K answers ultra-short (`53` tok) under local 3-bit quantization. In future phases, apply `length_bonus` **conditionally only when `effort > 0.0`**!

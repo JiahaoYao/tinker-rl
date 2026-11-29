@@ -1,6 +1,6 @@
 # MEMORY.md — Project State, Champion Lineage & Research Findings (`tinker-math-rl`)
 
-*Last updated: 2026-11-29 (after Phase 4 `v4-Frontier-Agent` completion & push on `feat/phase4-v4-frontier-agent`, commit `80aa112`)*
+*Last updated: 2026-11-29 (after Phase 4 `v4-Frontier-Agent` + Native `.strata` `SQ-10` & `SQ-9-Fast` RTX 2080 tok/s optimization on `feat/phase4-v4-frontier-agent`)*
 
 ---
 
@@ -16,15 +16,20 @@
 - **W&B Run:** `https://wandb.ai/jimmy-yao/tinker-math-rl/runs/ay6rtn3k`
 - **Local Downloaded PEFT LoRA (`1.48 GB`, `r=32`, `217/217` pairs):**
   `artifacts/phase4_champion_lora/7b03f531-fd47-570d-9e6e-16890e752984:train:0_weights_phase4_v4a_long_horizon_rl_s100_best_s100_state`
-- **Local Strata GGUF Builds (RTX 2080 8 GB Ready + DSpark):**
-  - **Primary Daily Driver (`12.66 GB`, `16.8–18.7 tok/s`, `547–599` GPU experts):**
-    - GGUF: `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-IQ3_XXS.gguf`
+- **Local RTX 2080 8 GB Strata Builds (Kept Best-of-the-Best Arsenal + Embedded/Attached DSpark):**
+  - **#1 Primary Daily Driver — Native `.strata` `SQ-10` (`10.47 GB`, `1,469` VRAM experts, `3.90s` 2.3K TTFT, `23.3–33.2 tok/s`, `62.5%` Real-OSS SWE, `KLD=0.0038`):**
+    - File: `artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata`
+    - Config: `configs/strata/strata-inkling-2-mini-v4-sq10.json`
+    - Launcher: `~/.local/share/strata/install/run-inkling-2-mini-v4-sq10.sh`
+  - **#2 Max `tok/s` Turbo — Native `.strata` `SQ-9-Fast` (`8.95 GB`, `1,789` VRAM experts, `0.47s` short / `3.89s` 2.3K TTFT, `28.1` live median / `31.5` long-ctx / `42.65 tok/s` code DSpark):**
+    - File: `artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-9-Fast.strata`
+    - Config: `configs/strata/strata-inkling-2-mini-v4-sq9-fast.json`
+    - Launcher: `~/.local/share/strata/install/run-inkling-2-mini-v4-sq9-fast.sh`
+  - **#3 Max-Quality Local GGUF Backup — `IQ3_XXS` (`12.66 GB`, `547` VRAM experts, `16.8 tok/s`, `17.90s` TTFT, `74.2%` 6-suite avg, `80%` IFEval, `91.7%` AIME, `62.5%` SWE-Hard & Real-OSS SWE):**
+    - File: `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-IQ3_XXS.gguf`
     - Config: `configs/strata/strata-inkling-2-mini-v4-iq3.json`
     - Launcher: `~/.local/share/strata/install/run-inkling-2-mini-v4-iq3.sh`
-  - **Smaller-Disk / Faster-Prefill (`11.64 GB`, `16.27s` 2K TTFT, `-1.63s` faster prefill):**
-    - GGUF: `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-LoopCore-UD.gguf`
-    - Config: `configs/strata/strata-inkling-2-mini-v4-loopcore.json`
-    - Launcher: `~/.local/share/strata/install/run-inkling-2-mini-v4-loopcore.sh`
+  - *(Cleaned up dominated `SQ-8-Turbo.strata` and superseded `v4-LoopCore-UD.gguf` / `v3-IQ3.gguf`, keeping `artifacts/base_inkling2_mini/`, `artifacts/phase4_champion_lora/`, and `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier.imatrix` for 1–2 min rebuilds.)*
 
 ### Previous Champion & Key Contenders Retained on Tinker (`15` Checkpoints Total, `~36.9 GB`, `$0.00`)
 
@@ -79,13 +84,15 @@
 
 ### B. Local RTX 2080 (8 GB VRAM, `strata-inkling 0.1.69`) Live Head-to-Head
 
-| Local Model | Decode tok/s | 2K TTFT | GSM8K Fast | IFEval Fast | HumanEval+ Fast | AIME 24+26 Low | SWE-Hard 8t | **Real OSS SWE 12t** | 6-Suite Avg |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Stock `SQ-10` (`.strata`, 10.5 GB) | 21.1 | 4.39s | 75.0% | 55.0% | 86.7% | 75.0% | 25.0% (`2/8`) | 25.0% (`2/8`) | 57.0% |
-| `Qwen3.8-Flash-Next Q2_0` (`.gguf`) | 39.6 | 3.59s | 100.0% | 70.0% | 100.0% | 100.0% | 12.5% (`1/8`) | 50.0% (`4/8`) | 72.1% |
-| `v3-Unified IQ3_XXS` (`.gguf`, 12.7 GB) | 16.1 | 18.04s | 75.0% | 65.0% | 93.3% | 100.0% | 62.5% (`5/8`) | 62.5% (`5/8`, 857s) | 76.4% |
-| **`v4-Frontier IQ3_XXS` (`.gguf`, 12.7 GB)** | **16.8–18.7** | 17.90s | 55.0% | **80.0%** (#1) | **93.3%** | **91.7%** (848 tok) | **62.5%** (`5/8`) | **62.5%** (`5/8`, 721s, `8/8` loc) | **74.2%** |
-| **`v4-Frontier LoopCore-UD` (`.gguf`, 11.6 GB)** | 14.8–17.5 | **16.27s** | 55.0% | 65.0% | **93.3%** | **91.7%** | **62.5%** (`5/8`) | **62.5%** (`5/8`, 743s, `8/8` loc) | 71.7% |
+| Local Model | Size / VRAM Exp | Live Decode (Code DSpark) | 2.3K TTFT | GSM8K Fast | IFEval Fast | HumanEval+ Fast | AIME Low | SWE-Hard 8t | **Real OSS SWE 12t** | 6-Suite Avg |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Stock `SQ-10` (`.strata`) | `10.5 GB` / `1,469` | `21.1` (`~31`) | `4.39s` | 50.0% | 60.0% | 93.3% | 91.7% | 25.0% (`2/8`) | 25.0% (`2/8`) | 57.5% |
+| `Qwen3.8-Flash-Next Q2_0` (`.gguf`) | — | `23.6` | `3.59s` | 100.0% | 70.0% | 100.0% | 100.0% | 12.5% (`1/8`) | 50.0% (`4/8`) | 72.1% |
+| **`v4-Frontier SQ-10` (`.strata`, Primary)** | **`10.5 GB` / `1,469`** | **`23.3 / 26.9` (`33.2`)** | **`3.90s`** | 45.0% (`0` rtok) | 60.0% | **93.3%** | 83.3% | **50.0%** (`4/8`) | **62.5%** (`5/8`) | **65.7%** |
+| **`v4-Frontier SQ-9-Fast` (`.strata`, Max tok/s)** | **`8.95 GB` / `1,789`** | **`28.1 / 31.5` (`42.7`)** | **`3.89s`** | 70.0%* | 55.0% | **93.3%** | 83.3% | 37.5% (`3/8`) | 50.0% (`4/8`) | 64.9% |
+| `v4-Frontier SQ-8-Turbo` (`.strata`, dropped) | `8.61 GB` / `1,918` | `23.9 / 27.1` (`47.0`) | `3.99s` | 50.0%* | 70.0% | 80.0% | 66.7% | 50.0% (`4/8`) | 50.0% (`4/8`) | 61.1% |
+| **`v4-Frontier IQ3_XXS` (`.gguf`, Max Quality)** | `12.7 GB` / `547` | `16.8` (`16.8`) | `17.90s` | 55.0% | **80.0%** (#1) | **93.3%** | **91.7%** | **62.5%** (`5/8`) | **62.5%** (`5/8`) | **74.2%** |
+| `v4-Frontier LoopCore-UD` (`.gguf`, retired) | `11.6 GB` / `513` | `14.8` | `16.27s` | 55.0% | 65.0% | 93.3% | 91.7% | 62.5% (`5/8`) | 62.5% (`5/8`) | 71.7% |
 
 ---
 
@@ -104,21 +111,24 @@
 5. **Loop-Core-Aware Quantization Works Qualitatively, But Strata's Tiering Prefers Homogeneous Expert Sizes:**
    - Keeping 3×-visited loop-core layers `6–17` at `IQ3_XXS`/`IQ4_NL` and compressing 1× outer layers `0–5, 18–23` to `IQ2_XXS`/`IQ2_S` (`LoopCore-UD`, `11.64 GB`) preserved **100% of coding, AIME, SWE-Hard, and Real OSS SWE accuracy** and sped up 2K prefill by `+12.2%` (`-1.63s` TTFT). However, mixed expert sizes split `strata-inkling`'s VRAM tiering into 2 classes (`513` vs `547` GPU experts), giving homogeneous `IQ3_XXS` `+24%` faster decode.
 
+6. **Native `.strata` v1.1 Packing & NVFP4 Exact-Zero Mid-Riser Discovery (SOLVED via `src/export_strata_sq10.py`):**
+   - Reverse-engineered the 6-section 4K-aligned `.strata` v1.1 format (`Q8_ROW`/`BF16`/`S6_K` dense trunk + embedded DSpark Block-8 drafter + `S2_K`/`S3_K`/`SF4` experts with SmoothQuant `sq_xd_dn` and frequency-ranked `vram_load_order`), shrinking trunk VRAM from `3.93 GB` (GGUF) → `1.87 GB`, slashing 2.3K TTFT **`4.6×`** (`17.90s → 3.90s`), and boosting code DSpark decode **`2.0–2.54×`** (`16.8 → 33.2 tok/s` `SQ-10` / **`42.65 tok/s` `SQ-9-Fast`**).
+   - **Critical Quantization Insight:** Naive `round((W_base + dW)/step + qmax)` on NVFP4 `layers 0..19` hits `6.89%` exact `0.0` weights dead on the mid-riser tie boundary (`1.5`/`3.5`), amplifying `sign(dW_lora)` by `280×–1,500×` and breaking SWE tool calling! Anchoring onto Stock `SQ-10`'s official Hessian-GPTQ codes with unbiased stochastic delta rounding (`apply_unbiased_lora_delta_to_sk`) slashed KLD `47×` (`0.180 → 0.0038`, `Top-1 = 100%`) and restored **`62.5%` Live Real-OSS SWE (`5/8`, 2.5× Stock SQ-10)**!
+   - **Why `SQ-9-Fast` Beats `SQ-8-Turbo`:** Keeping the top `512` hottest experts at `S3_K+S2_K` + `15` `SF4` permanently in VRAM while unifying the remaining `2,545` experts as `S2_K+S2_K` (`1,789` VRAM experts) preserves high DSpark acceptance in real HTTP sessions (`28.1 tok/s` live median / `31.5 tok/s` long-ctx vs `SQ-8-Turbo`'s `23.9 / 27.1 tok/s`) AND preserves `93.3%` HumanEval+ and `83.3%` AIME (`64.9%` vs `61.1%`).
+
 ---
 
 ## 4. Concrete Phase 5 Roadmap (High-Leverage Next Steps)
 
 If the next agent is asked to build **`v5-Apex-Agent`**, start from **`v4-Frontier-Agent` (`phase4_v4a_long_horizon_rl_s100_best_s100_state`)** and target these exact high-ROI gaps:
 
-1. **Effort-Conditional Length Bonus (Zero Local 3-Bit Fast-Mode Regression):**
-   - Modify `src/async_trainer.py` so `length_bonus` applies **only when `effort > 0.0`**, preventing `effort=0.0` answers from becoming too terse under 3-bit local quantization (fixes the local `GSM8K fast` `55%` dip while keeping 16K `eff=0.7` concise).
+1. **Effort-Conditional Length Bonus (Zero Local Fast-Mode Regression):**
+   - Modify `src/async_trainer.py` so `length_bonus` applies **only when `effort > 0.0`**, preventing `effort=0.0` answers from becoming too terse under local quantization (fixes the local `GSM8K fast` dip while keeping 16K `eff=0.7` concise).
 2. **Recover `leetcode_1t` (`70% → 85%+`) & `aime25 @ eff=0.2` (`73.3% → 86%+`) Without Losing `v4` Gains:**
    - Add LeetCode explicitly back into `code_single_datasets` (bump `code_single` from `0.05` → `0.10`) and balance `effort_probs: {0.0: 0.20, 0.2: 0.45, 0.7: 0.35}`.
 3. **Break Through BigCodeBench-Hard (`27.5% → 40%+`):**
    - Current `BigCodeBench-Hard` plateaued at `27.5%` because many failures require inspecting library docstrings/signatures + edge-case testing across `numpy`/`pandas`/`scipy`/`matplotlib`/`sklearn`. Mine failing BigCodeBench-Hard train tasks with multi-rollout (`G=8`, `eff=0.7`, `6` turns) and verify all scientific Python packages are installed inside the conda `dl` bwrap env.
 4. **Scale Real-World OSS SWE to 500–1,000 Tasks & Harder Multi-File Commits (20+ Repos + SWE-bench Lite/Verified Subset):**
    - Expand `src/build_real_swe.py` beyond the initial 12 `SWE-smith-py` repos to larger multi-file bug-fix repos (and add a held-out multi-file `combine_file` / `pr_mirror` test split so local `pygments` & `marshmallow` complex patches climb from `5/8` → `7–8/8` on RTX 2080!).
-5. **Zero-Cost Local PEFT LoRA Soup Experiment (RTX 2080):**
-   - Locally blend downloaded PEFT adapters (`0.75 * v4-Frontier + 0.25 * v3-Unified`, or TIES/DARE merge) inside `src/export_strata_gguf.py` — zero cloud compute cost, instant local test on `bench_local_strata.py` to test whether blending recovers `v3`'s `100%` local AIME + `75%` local GSM8K fast while keeping `v4`'s `80%` IFEval fast & faster Real OSS SWE!
-6. **Check Future `strata-inkling` Releases for Native `.strata` Packer:**
-   - If a future Strata update ships a public Inkling2 `.strata` packer (bridging the `127 ppts` GGUF vs `688 ppts` `.strata` prefill gap), repack our merged champion into `.strata` to slash 2K-prompt TTFT on RTX 2080 from `17.9s` down to **`~3.0s`** (`5.4×` speedup!).
+5. **Zero-Cost Local PEFT LoRA Soup & Native `.strata` `SQ-10` GPTQ-Refinement:**
+   - Locally blend downloaded PEFT adapters (`0.75 * v4-Frontier + 0.25 * v3-Unified`, or TIES/DARE merge) inside `src/export_strata_sq10.py` and explore lightweight Hessian/GPTQ error-feedback for the `S2_K`/`S3_K` expert deltas to bridge the remaining gap between native `.strata` (`65.7%`, `3.9s` TTFT, `33–43 tok/s`) and `IQ3_XXS` GGUF (`74.2%`, `17.9s` TTFT, `16.8 tok/s`).
