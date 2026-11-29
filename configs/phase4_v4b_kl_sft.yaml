@@ -1,0 +1,32 @@
+# Phase 4 Track V4-B Stage 1: Ultra-Gentle KL-Anchored SFT on P3-A + P3-B Hard-Rescue Synthesis Mix
+run_name: phase4_v4b_synthesis_kl_sft_s20
+base_model: "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+datasets:
+  - "local:/home/jimmy/Documents/Github/tinker-math-rl/data/phase4_rft/v4b_synthesis_mix.jsonl"
+effort: 0.2
+normalize_boxed: false
+require_boxed: false
+append_boxed_instruction: false
+allow_no_thinking: true
+max_examples: 1600
+max_seq_tokens: 20480
+truncate: true
+optimizer: adam
+lr: 8.0e-6
+lr_schedule: cosine
+warmup_steps: 3
+min_lr_ratio: 0.2
+grad_clip_norm: 1.0
+rank: 32
+kl_anchor_beta: 0.05
+kl_ref_batch_size: 8
+steps: 20
+batch_size: 16
+eval_every: 10
+eval_benchmarks: [aime25, aime26]
+eval_limit: 30
+eval_max_tokens: 8192
+eval_temperature: 0.0
+eval_concurrency: 15
+seed: 45
+wandb_project: tinker-math-rl

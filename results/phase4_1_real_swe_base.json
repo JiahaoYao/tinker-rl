@@ -1,0 +1,20 @@
+{
+  "label": "base_real_swe_44",
+  "model_path": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "benchmarks": {
+    "real_swe_heldout": {
+      "benchmark": "real_swe_heldout",
+      "n": 44,
+      "effort": 0.2,
+      "max_turns": 14,
+      "mean_acc": 0.6591,
+      "avg_tokens": 1883.1,
+      "avg_turns": 11.39,
+      "truncated_rate": 0.0455,
+      "elapsed_s": 259.9,
+      "tool_valid_rate": 0.9555
+    }
+  },
+  "real_swe_acc": 0.6591,
+  "total_elapsed_s": 262.0
+}

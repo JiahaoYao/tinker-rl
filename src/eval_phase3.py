@@ -26,6 +26,7 @@ from coding_env import CodingSingleTurnEnv, NativeToolCodingEnv, load_code_tasks
 from env import MathSingleTurnEnv, run_episode
 from eval_math import evaluate_benchmark
 from ifeval_env import IFEvalEnv, load_ifeval_tasks
+from real_swe_env import RealRepoSWEEnv, load_real_swe_tasks
 from swe_env import MultiFileSWEEnv, load_swe_tasks
 
 DEFAULT_BASE_MODEL = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
@@ -127,6 +128,22 @@ async def run_all(args: argparse.Namespace) -> dict[str, Any]:
         "model_path": args.model_path or args.base_model,
         "benchmarks": {},
     }
+
+    # Axis 0 (Phase 4): Real-World Open-Source Repo SWE-Agent (held-out GitHub repos, 14 turns, 32K)
+    if "real_swe" in axes:
+        rs_path = Path(args.real_swe_path) if getattr(args, "real_swe_path", None) else (REPO_ROOT / "data/swe/test_real_swe.jsonl")
+        if rs_path.is_file():
+            rs_tasks = load_real_swe_tasks(rs_path)[: args.real_swe_limit]
+            rs_env = RealRepoSWEEnv(max_turns=args.real_swe_max_turns)
+            results["benchmarks"]["real_swe_heldout"] = await _eval_env_tasks(
+                sampler, renderer, rs_env, rs_tasks,
+                name="real_swe_heldout",
+                effort=args.swe_effort,
+                max_tokens=2048,
+                max_turns=args.real_swe_max_turns,
+                max_total_tokens=32768,
+                concurrency=args.swe_concurrency,
+            )
 
     # Axis 1: Multi-File Repo SWE-Agent (held-out repos, native tools, 8 turns)
     if "swe" in axes:
@@ -276,6 +293,8 @@ async def run_all(args: argparse.Namespace) -> dict[str, Any]:
         results["swe_agent_acc"] = bm["swe_agent_heldout"]["mean_acc"]
     if "swe_agent_hard_heldout" in bm:
         results["swe_agent_hard_acc"] = bm["swe_agent_hard_heldout"]["mean_acc"]
+    if "real_swe_heldout" in bm:
+        results["real_swe_acc"] = bm["real_swe_heldout"]["mean_acc"]
     results["total_elapsed_s"] = round(time.time() - t0, 1)
 
     if args.out_json:
@@ -294,6 +313,9 @@ def main() -> None:
     ap.add_argument("--base-model", type=str, default=DEFAULT_BASE_MODEL)
     ap.add_argument("--axes", nargs="+", default=["swe", "code_agentic", "code_single", "math", "fast"])
     ap.add_argument("--swe-path", type=str, default=None, help="Path to SWE test JSONL (default: data/swe/test_swe.jsonl)")
+    ap.add_argument("--real-swe-path", type=str, default=None, help="Path to Real-World OSS SWE test JSONL")
+    ap.add_argument("--real-swe-limit", type=int, default=44)
+    ap.add_argument("--real-swe-max-turns", type=int, default=14)
     ap.add_argument("--swe-effort", type=float, default=0.2)
     ap.add_argument("--swe-limit", type=int, default=40)
     ap.add_argument("--swe-max-turns", type=int, default=8)
