@@ -1,0 +1,124 @@
+# MEMORY.md — Project State, Champion Lineage & Research Findings (`tinker-math-rl`)
+
+*Last updated: 2026-11-29 (after Phase 4 `v4-Frontier-Agent` completion & push on `feat/phase4-v4-frontier-agent`, commit `80aa112`)*
+
+---
+
+## 1. Current Champion & Artifact Registry
+
+### Reigning Champion: **`Inkling-2-Mini-v4-Frontier-Agent`** (`phase4_v4a_long_horizon_rl_s100_best_s100`)
+- **Base Model:** `thinkingmachines/Inkling-2-Mini:peft:65536:free` (`$0.00` compute & storage)
+- **Tinker Sampler URI (for eval/inference):**
+  `tinker://7b03f531-fd47-570d-9e6e-16890e752984:train:0/sampler_weights/phase4_v4a_long_horizon_rl_s100_best_s100`
+- **Tinker Resumable State URI (for Phase 5 `--resume-from` & LoRA download):**
+  `tinker://7b03f531-fd47-570d-9e6e-16890e752984:train:0/weights/phase4_v4a_long_horizon_rl_s100_best_s100_state`
+- **Training Config:** [configs/phase4_v4a_long_horizon_rl.yaml](configs/phase4_v4a_long_horizon_rl.yaml) (100 steps from `v3-Unified best_s50_state`, `StableReinforce`, Adam cosine `2e-5 → 2e-6`, `16K/32K`, `length_bonus=0.05`, `effort_probs={0.0: 0.15, 0.2: 0.45, 0.7: 0.40}`)
+- **W&B Run:** `https://wandb.ai/jimmy-yao/tinker-math-rl/runs/ay6rtn3k`
+- **Local Downloaded PEFT LoRA (`1.48 GB`, `r=32`, `217/217` pairs):**
+  `artifacts/phase4_champion_lora/7b03f531-fd47-570d-9e6e-16890e752984:train:0_weights_phase4_v4a_long_horizon_rl_s100_best_s100_state`
+- **Local Strata GGUF Builds (RTX 2080 8 GB Ready + DSpark):**
+  - **Primary Daily Driver (`12.66 GB`, `16.8–18.7 tok/s`, `547–599` GPU experts):**
+    - GGUF: `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-IQ3_XXS.gguf`
+    - Config: `configs/strata/strata-inkling-2-mini-v4-iq3.json`
+    - Launcher: `~/.local/share/strata/install/run-inkling-2-mini-v4-iq3.sh`
+  - **Smaller-Disk / Faster-Prefill (`11.64 GB`, `16.27s` 2K TTFT, `-1.63s` faster prefill):**
+    - GGUF: `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-LoopCore-UD.gguf`
+    - Config: `configs/strata/strata-inkling-2-mini-v4-loopcore.json`
+    - Launcher: `~/.local/share/strata/install/run-inkling-2-mini-v4-loopcore.sh`
+
+### Previous Champion & Key Contenders Retained on Tinker (`15` Checkpoints Total, `~36.9 GB`, `$0.00`)
+
+| Role | Checkpoint Type | Tinker URI | Key Strength |
+|---|---|---|---|
+| **Phase 4 Champion (`V4-A s100`)** | `sampler` + `weights` | `tinker://7b03f531-fd47-570d-9e6e-16890e752984:train:0/{sampler_weights/phase4_v4a_long_horizon_rl_s100_best_s100,weights/..._state}` | #1 overall (`67.55%` 26-bench, `77.3%` Real OSS SWE, `75.0%` Hard SWE, `38%/36%` Olympiad, `94.4%` 3-yr AIME `maj@4`, `95.0%/91.7%` IFEval) |
+| **Phase 4 Runner-Up (`V4-B s75`)** | `sampler` only | `tinker://720fb41a-9d53-5dba-946a-66e9107d8fb2:train:0/sampler_weights/phase4_v4b_synthesis_to_rl_s100_best_s75` | Niche peaks: `93.3%` AIME24, `50.0%` Minerva, `53.3%` CF 1t, `86.7%` AIME25 16K greedy (IFEval dipped to `80%`) |
+| **Phase 3 Champion (`v3-Unified`)** | `sampler` + `weights` | `tinker://30fd0b74-fa73-5f88-8166-8333db24da86:train:0/{sampler_weights/phase3_p3a_full_agentic_s100_best_s50,weights/..._state}` | `71.00%` 18-bench, `83.3%` LeetCode 1t/4t, `83.3%` AIME25/26 @ 8K, `100%` GSM8K Fast; local `v3-IQ3` GGUF kept at `artifacts/phase3_gguf/Inkling-2-Mini-v3-Unified-IQ3_XXS.gguf` |
+| **Phase 3 Runner-Up (`P3-B s120`)** | `sampler` only | `tinker://e8b03284-29e6-5c2e-ac2d-6df9ab29aed6:train:0/sampler_weights/phase3_p3b_sft_to_rl_s120_best_s120` | Complementary CF 1t (`50%`), AMC23 (`94%`), Minerva (`44%`) |
+| **Phase 1–2 Specialists** | 6 samplers + 3 states | `agentic_coding_sr_s60`, `agentic_sr_s80`, `coding_sr_s60`, `frontier_sr_s150`, `sft_gentle_to_rl_sr_s100`, `sft_deepseek_v4_pro_gentle_s40` | Historical baselines & ablation anchors (safe to prune old training states first if free storage ever gets tight) |
+
+### Billing Audit Proof (Verified via `tinker -f json billing usage 2026-11-20 2026-11-30`)
+- **`thinkingmachines/Inkling-2-Mini:peft:65536:free`**: **`$0.000000`** across **`1,852,508,375`** tokens (`1,382,953,897` tokens in Phases 3–4).
+- **Storage**: **`$0.000000`**.
+
+---
+
+## 2. Verified Benchmark History (Progression Across Phases)
+
+### A. Cloud Evaluation Scoreboard (19 Core 6-Axis + 7 Long-Horizon 16K `eff=0.7` = 26 Benchmarks)
+
+| Benchmark | Base | `v3-Unified` (Ph 3) | Track V4-B (`s75`) | **`v4-Frontier-Agent` (Ph 4)** | Δ `v4` vs `v3` |
+|---|---:|---:|---:|---:|---:|
+| **Real GitHub OSS SWE (`n=44`, 4 unseen repos, 14t)** | 65.9% | 70.5% | 75.0% | **77.3%** (`34/44`) | **+6.8pp** |
+| **Hard Multi-File SWE (`n=40`, 4 unseen repos, 8t)** | 40.0% | 72.5% | 72.5% | **75.0%** (`30/40`) | **+2.5pp** |
+| LeetCode Native 4t (`n=30`) | 80.0% | 83.3% | 83.3% | 80.0% | -3.3pp |
+| **Codeforces Native 4t (`n=30`)** | 30.0% | 56.7% | 60.0% | **60.0%** | **+3.3pp** |
+| BigCodeBench-Hard Native 4t (`n=40`) | 25.0% | 27.5% | 27.5% | 27.5% | 0.0pp |
+| HumanEval+ (`eff=0.2` / `eff=0.0`, `n=50`) | 92.0% / 84.0% | 96.0% / 96.0% | 96.0% / 96.0% | **96.0% / 94.0%** | 0.0pp / -2.0pp |
+| LeetCode 1t (`n=30`) | 63.3% | 83.3% | 73.3% | 70.0% | -13.3pp |
+| **Codeforces 1t (`n=30`)** | 33.3% | 40.0% | 53.3% | **50.0%** | **+10.0pp** |
+| BigCodeBench-Hard 1t (`n=40`) | 20.0% | 25.0% | 22.5% | 22.5% | -2.5pp |
+| AMC23 (`n=50`, 8K) | 92.0% | 92.0% | 90.0% | 92.0% | 0.0pp |
+| AIME24 (`n=30`, 8K) | 86.7% | 90.0% | 93.3% | 86.7% | -3.3pp |
+| AIME25 (`n=30`, 8K `eff=0.2`) | 73.3% | 83.3% | 70.0% | 73.3% | -10.0pp |
+| AIME26 (`n=30`, 8K `eff=0.2`) | 76.7% | 83.3% | 73.3% | 80.0% | -3.3pp |
+| Minerva (`n=50`, 8K `eff=0.2`) | 40.0% | 42.0% | 50.0% | **44.0%** | **+2.0pp** |
+| **OlympiadBench (`n=50`, 8K `eff=0.2`)** | 6.0% | 22.0% | 28.0% | **38.0%** | **+16.0pp** |
+| **IFEval Fast (`eff=0.0`) / Low (`eff=0.2`, `n=60`)** | 76.7% / 88.3% | 91.7% / 93.3% | 80.0% / 83.3% | **91.7% / 95.0%** | **0.0pp / +1.7pp** |
+| GSM8K Fast (`eff=0.0`, `n=60`) | 98.3% | 100.0% | 96.7% | 98.3% | -1.7pp |
+| **19-Bench Core Macro Avg** | **62.32%** | **70.97%** | **69.69%** | **71.12%** | **+0.15pp** |
+| **OlympiadBench 16K `eff=0.7` Greedy (`n=50`)** | — | 18.0% (74% trunc) | 30.0% (64% trunc) | **36.0%** (42% trunc) | **+18.0pp (`2.0×`)** |
+| **AIME25 16K `eff=0.7` Greedy (`n=30`)** | — | 70.0% (23% trunc) | 86.7% (13% trunc) | **83.3%** (6.7% trunc) | **+13.3pp** |
+| Minerva 16K `eff=0.7` Greedy (`n=50`) | — | 46.0% | 42.0% | 44.0% | -2.0pp |
+| **AIME25 16K `eff=0.7` Mean@4 (`pass@4` / `maj@4`)** | — | 86.7% (96.7 / 96.7) | 86.7% (93.3 / 93.3) | **89.2%** (96.7 / 93.3) | **+2.5pp mean** |
+| **Olympiad 16K `eff=0.7` Mean@4 (`pass@4` / `maj@4`)** | — | 33.0% (52.0 / 52.0) | 35.0% (56.0 / 48.0) | **42.5%** (**64.0 / 54.0**) | **+9.5pp / +12pp p@4** |
+| Codeforces 1t 16K `eff=0.7` (`n=30`) | — | 60.0% (8218 tok) | 50.0% | **60.0%** (6907 tok) | 0.0pp (`-1311` tok) |
+| Codeforces 4t 32K `eff=0.7` (`n=30`) | — | 56.7% | 53.3% | 50.0% | -6.7pp |
+| **7-Bench 16K `eff=0.7` Macro Avg** | — | **52.91%** | **54.81%** | **57.86%** | **+4.95pp** |
+| **26-Bench ALL-IN Macro Avg** | — | **66.11%** | **65.69%** | **67.55%** | **+1.44pp** |
+| **3-Year AIME `maj@4` (`eff=0.2`, 8K, 90 probs)** | 87.8% | 93.3% (`84/90`) | — | **94.4%** (`85/90`: `96.7 / 93.3 / 93.3`) | **+1.1pp** |
+
+### B. Local RTX 2080 (8 GB VRAM, `strata-inkling 0.1.69`) Live Head-to-Head
+
+| Local Model | Decode tok/s | 2K TTFT | GSM8K Fast | IFEval Fast | HumanEval+ Fast | AIME 24+26 Low | SWE-Hard 8t | **Real OSS SWE 12t** | 6-Suite Avg |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Stock `SQ-10` (`.strata`, 10.5 GB) | 21.1 | 4.39s | 75.0% | 55.0% | 86.7% | 75.0% | 25.0% (`2/8`) | 25.0% (`2/8`) | 57.0% |
+| `Qwen3.8-Flash-Next Q2_0` (`.gguf`) | 39.6 | 3.59s | 100.0% | 70.0% | 100.0% | 100.0% | 12.5% (`1/8`) | 50.0% (`4/8`) | 72.1% |
+| `v3-Unified IQ3_XXS` (`.gguf`, 12.7 GB) | 16.1 | 18.04s | 75.0% | 65.0% | 93.3% | 100.0% | 62.5% (`5/8`) | 62.5% (`5/8`, 857s) | 76.4% |
+| **`v4-Frontier IQ3_XXS` (`.gguf`, 12.7 GB)** | **16.8–18.7** | 17.90s | 55.0% | **80.0%** (#1) | **93.3%** | **91.7%** (848 tok) | **62.5%** (`5/8`) | **62.5%** (`5/8`, 721s, `8/8` loc) | **74.2%** |
+| **`v4-Frontier LoopCore-UD` (`.gguf`, 11.6 GB)** | 14.8–17.5 | **16.27s** | 55.0% | 65.0% | **93.3%** | **91.7%** | **62.5%** (`5/8`) | **62.5%** (`5/8`, 743s, `8/8` loc) | 71.7% |
+
+---
+
+## 3. Hard-Won Scientific & Engineering Lessons
+
+1. **Pure Multi-Stage On-Policy RL (`StableReinforce` + Adam) Consistently Beats `KL-SFT → RL` for Generalists:**
+   - Verified twice in controlled A/Bs: Phase 3 (`P3-A > P3-B` on 18-bench, Hard SWE, Olympiad) and Phase 4 (`V4-A > V4-B` on 19-bench, 16K `eff=0.7`, Real OSS SWE, Hard SWE, and zero IFEval regression).
+   - Even ultra-gentle KL-anchored SFT (`kl_anchor_beta=0.05`, `kl=0.006`) creates minor diversity narrowing on deterministic instruction following (`IFEval`).
+2. **16K `effort=0.7` RL + Length-Efficiency Shaping Unlocks Massive Latent Ceiling:**
+   - Phase 4.0 proved `v3-Unified` already held high latent capability at `eff=0.7, 16K`, but greedy decoding spiraled into truncation (`74%` trunc on OlympiadBench → `18%` acc).
+   - Training with `40%` `effort=0.7` + `16K/32K` + `length_bonus=0.05` doubled Olympiad greedy (`18% → 36%`), jumped Olympiad `pass@4` to `64%`, lifted AIME25 16K greedy `+13.3pp` (`70% → 83.3%`), and boosted 8K Olympiad `+16pp` (`22% → 38%`).
+3. **Real-World OSS SWE Scales Cleanly Inside `bwrap` Without Docker & Transfers Positively:**
+   - `SWE-bench/SWE-smith-py` repos run `pytest` in `0.1–1.5s` inside `bwrap`. Training on 240 tasks across 8 real GitHub repos (`sqlglot`, `mistune`, `click`, `parso`, `sqlparse`, `pyparsing`, `pypika`, `gpxpy`) pushed 4 completely unseen repos (`pygments`, `marshmallow`, `tenacity`, `iniconfig`) to **`77.3%`** (`+6.8pp` vs v3, `+11.4pp` vs Base) AND lifted synthetic Hard SWE (`72.5% → 75.0%`).
+4. **Local `Qwen3.8-Flash-Next Q2_0` Distillation Verdict:**
+   - Useful for single/multi-turn coding (`21.4%` rescue rate) & competition math (`16.7%`), but `0/30` (`0%`) on long-context multi-file SWE due to 2-bit quantization degradation.
+5. **Loop-Core-Aware Quantization Works Qualitatively, But Strata's Tiering Prefers Homogeneous Expert Sizes:**
+   - Keeping 3×-visited loop-core layers `6–17` at `IQ3_XXS`/`IQ4_NL` and compressing 1× outer layers `0–5, 18–23` to `IQ2_XXS`/`IQ2_S` (`LoopCore-UD`, `11.64 GB`) preserved **100% of coding, AIME, SWE-Hard, and Real OSS SWE accuracy** and sped up 2K prefill by `+12.2%` (`-1.63s` TTFT). However, mixed expert sizes split `strata-inkling`'s VRAM tiering into 2 classes (`513` vs `547` GPU experts), giving homogeneous `IQ3_XXS` `+24%` faster decode.
+
+---
+
+## 4. Concrete Phase 5 Roadmap (High-Leverage Next Steps)
+
+If the next agent is asked to build **`v5-Apex-Agent`**, start from **`v4-Frontier-Agent` (`phase4_v4a_long_horizon_rl_s100_best_s100_state`)** and target these exact high-ROI gaps:
+
+1. **Effort-Conditional Length Bonus (Zero Local 3-Bit Fast-Mode Regression):**
+   - Modify `src/async_trainer.py` so `length_bonus` applies **only when `effort > 0.0`**, preventing `effort=0.0` answers from becoming too terse under 3-bit local quantization (fixes the local `GSM8K fast` `55%` dip while keeping 16K `eff=0.7` concise).
+2. **Recover `leetcode_1t` (`70% → 85%+`) & `aime25 @ eff=0.2` (`73.3% → 86%+`) Without Losing `v4` Gains:**
+   - Add LeetCode explicitly back into `code_single_datasets` (bump `code_single` from `0.05` → `0.10`) and balance `effort_probs: {0.0: 0.20, 0.2: 0.45, 0.7: 0.35}`.
+3. **Break Through BigCodeBench-Hard (`27.5% → 40%+`):**
+   - Current `BigCodeBench-Hard` plateaued at `27.5%` because many failures require inspecting library docstrings/signatures + edge-case testing across `numpy`/`pandas`/`scipy`/`matplotlib`/`sklearn`. Mine failing BigCodeBench-Hard train tasks with multi-rollout (`G=8`, `eff=0.7`, `6` turns) and verify all scientific Python packages are installed inside the conda `dl` bwrap env.
+4. **Scale Real-World OSS SWE to 500–1,000 Tasks & Harder Multi-File Commits (20+ Repos + SWE-bench Lite/Verified Subset):**
+   - Expand `src/build_real_swe.py` beyond the initial 12 `SWE-smith-py` repos to larger multi-file bug-fix repos (and add a held-out multi-file `combine_file` / `pr_mirror` test split so local `pygments` & `marshmallow` complex patches climb from `5/8` → `7–8/8` on RTX 2080!).
+5. **Zero-Cost Local PEFT LoRA Soup Experiment (RTX 2080):**
+   - Locally blend downloaded PEFT adapters (`0.75 * v4-Frontier + 0.25 * v3-Unified`, or TIES/DARE merge) inside `src/export_strata_gguf.py` — zero cloud compute cost, instant local test on `bench_local_strata.py` to test whether blending recovers `v3`'s `100%` local AIME + `75%` local GSM8K fast while keeping `v4`'s `80%` IFEval fast & faster Real OSS SWE!
+6. **Check Future `strata-inkling` Releases for Native `.strata` Packer:**
+   - If a future Strata update ships a public Inkling2 `.strata` packer (bridging the `127 ppts` GGUF vs `688 ppts` `.strata` prefill gap), repack our merged champion into `.strata` to slash 2K-prompt TTFT on RTX 2080 from `17.9s` down to **`~3.0s`** (`5.4×` speedup!).
