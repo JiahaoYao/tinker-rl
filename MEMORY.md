@@ -1,6 +1,6 @@
 # MEMORY.md — Project State, Champion Lineage & Research Findings (`tinker-math-rl`)
 
-*Last updated: 2026-11-29 (after Phase 4 `v4-Frontier-Agent` + Native `.strata` `SQ-10` & `SQ-9-Fast` RTX 2080 tok/s optimization on `feat/phase4-v4-frontier-agent`)*
+*Last updated: 2026-11-29 (after Phase 4 `v4-Frontier-Agent` + Native `.strata` `SQ-10` & `SQ-9-Fast` + `strata-inkling 0.1.71` + `DFlash2` + `k8v8` + dual-Inkling `llm-gateway`/Open WebUI rollout & Qwen `0.1.69` tuning on `feat/phase4-v4-frontier-agent`)*
 
 ---
 
@@ -16,19 +16,23 @@
 - **W&B Run:** `https://wandb.ai/jimmy-yao/tinker-math-rl/runs/ay6rtn3k`
 - **Local Downloaded PEFT LoRA (`1.48 GB`, `r=32`, `217/217` pairs):**
   `artifacts/phase4_champion_lora/7b03f531-fd47-570d-9e6e-16890e752984:train:0_weights_phase4_v4a_long_horizon_rl_s100_best_s100_state`
-- **Local RTX 2080 8 GB Strata Builds (Kept Best-of-the-Best Arsenal + Embedded/Attached DSpark):**
-  - **#1 Primary Daily Driver — Native `.strata` `SQ-10` (`10.47 GB`, `1,469` VRAM experts, `3.90s` 2.3K TTFT, `23.3–33.2 tok/s`, `62.5%` Real-OSS SWE, `KLD=0.0038`):**
+- **Local RTX 2080 8 GB Strata Builds (Kept Best-of-the-Best Arsenal + `strata-inkling 0.1.71` + `DFlash2` + `k8v8` Live on `llm-gateway` & Open WebUI):**
+  - **#1 Primary Coding-Agent Driver — Native `.strata` `SQ-10` (`10.47 GB`, `inkling-2-mini-v4` / `inkling-2-mini` on `llm-gateway :8090` → `strata-inkling.service :18084`):**
     - File: `artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-10.strata`
-    - Config: `configs/strata/strata-inkling-2-mini-v4-sq10.json`
-    - Launcher: `~/.local/share/strata/install/run-inkling-2-mini-v4-sq10.sh`
-  - **#2 Max `tok/s` Turbo — Native `.strata` `SQ-9-Fast` (`8.95 GB`, `1,789` VRAM experts, `0.47s` short / `3.89s` 2.3K TTFT, `28.1` live median / `31.5` long-ctx / `42.65 tok/s` code DSpark):**
+    - Engine & Drafter: `strata-inkling 0.1.71` + `Inkling-2-Mini-DFlash2-mix.safetensors` (`552 MB`, `540 MiB` VRAM) + `--kv k8v8 --max-context 16384 --vram-experts-gb 4.00` + `STRATA_INK_DEC_PCIE_SHARE=0.35` (`1,221` VRAM experts, `330 MiB` free VRAM).
+    - Verified Speed & Quality: **`35.6 tok/s` geomean** (`+30.9%` over `0.1.69 DSpark` `27.2 tok/s`; peaks `41–44 tok/s`, 100% lossless; `42.1 tok/s` opt-in with `cold=1` skip), **`14/14` `quick14` in `61s`** via `llm-gateway`, `62.5%` Live Real-OSS SWE, `50.0%` SWE-Hard, `KLD=0.0038`.
+    - Live Config: `/home/jimmy/.config/strata/inkling-2-mini.json` (repo mirror: `configs/strata/strata-inkling-2-mini-v4-sq10.json`).
+  - **#2 Max `tok/s` Daily Driver — Native `.strata` `SQ-9-Fast` (`8.95 GB`, `inkling-2-mini-v4-fast` on `llm-gateway :8090` → `strata-inkling-fast.service :18085`):**
     - File: `artifacts/phase4_strata/Inkling-2-Mini-v4-Frontier-SQ-9-Fast.strata`
-    - Config: `configs/strata/strata-inkling-2-mini-v4-sq9-fast.json`
-    - Launcher: `~/.local/share/strata/install/run-inkling-2-mini-v4-sq9-fast.sh`
+    - Engine & Drafter: `strata-inkling 0.1.71` + `Inkling-2-Mini-DFlash2-mix.safetensors` + `--kv k8v8 --max-context 16384 --vram-experts-gb 4.00` + `STRATA_INK_DEC_PCIE_SHARE=0.35` (`1,486` VRAM experts, `330 MiB` free VRAM).
+    - Verified Speed & Quality: **`42.2 tok/s` geomean** (`+55.1%` over old `SQ-10`; `38.0–43.5` code / `41.4–51.1` explanation / `47.8–58.0` story; `0.61s` @100 / `3.41s` @2K / `14.14s` @8K TTFT, 100% lossless DFlash2 with no tail-skip), **`14/14` `quick14` in `47s`** via `llm-gateway` (virtually tied with Qwen `0.1.69`'s `45s`!), `93.3%` HumanEval+, `83.3%` AIME, `64.9%` 6-suite avg.
+    - Live Config: `/home/jimmy/.config/strata/inkling-2-mini-fast.json` (repo mirror: `configs/strata/strata-inkling-2-mini-v4-sq9-fast.json`).
   - **#3 Max-Quality Local GGUF Backup — `IQ3_XXS` (`12.66 GB`, `547` VRAM experts, `16.8 tok/s`, `17.90s` TTFT, `74.2%` 6-suite avg, `80%` IFEval, `91.7%` AIME, `62.5%` SWE-Hard & Real-OSS SWE):**
     - File: `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier-IQ3_XXS.gguf`
     - Config: `configs/strata/strata-inkling-2-mini-v4-iq3.json`
     - Launcher: `~/.local/share/strata/install/run-inkling-2-mini-v4-iq3.sh`
+  - **Companion Qwen3.8-Flash-Next Q2_0 (`qwen3.8-flash-next-q2_0` on `llm-gateway :8090` → `strata-q2_0.service :18081`):**
+    - Upgraded `0.1.59.1 → 0.1.69` (`~/.local/share/strata/components/engine/0.1.69-linux-x86_64-cuda-cuda13/strata`) with `STRATA_BF16_TC=1`, `STRATA_ROUTE_TAIL_SKIP=7`, `STRATA_SM75_PERF=1`, `STRATA_PREFILL_WARM=0`, `STRATA_ARENA_THP=1` → **`48.3 tok/s` geomean (`+7.6%`)**, `2.57s` @2K (`-12%`), `8.47s` @8K (`-17.5%`, `1,028 tok/s` prefill), **`14/14` `quick14` in `45s`** (down from `57s`).
   - *(Cleaned up dominated `SQ-8-Turbo.strata` and superseded `v4-LoopCore-UD.gguf` / `v3-IQ3.gguf`, keeping `artifacts/base_inkling2_mini/`, `artifacts/phase4_champion_lora/`, and `artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier.imatrix` for 1–2 min rebuilds.)*
 
 ### Previous Champion & Key Contenders Retained on Tinker (`15` Checkpoints Total, `~36.9 GB`, `$0.00`)
@@ -82,7 +86,9 @@
 | **26-Bench ALL-IN Macro Avg** | — | **66.11%** | **65.69%** | **67.55%** | **+1.44pp** |
 | **3-Year AIME `maj@4` (`eff=0.2`, 8K, 90 probs)** | 87.8% | 93.3% (`84/90`) | — | **94.4%** (`85/90`: `96.7 / 93.3 / 93.3`) | **+1.1pp** |
 
-### B. Local RTX 2080 (8 GB VRAM, `strata-inkling 0.1.69`) Live Head-to-Head
+### B. Local RTX 2080 (8 GB VRAM) Live Head-to-Head
+
+#### B1. 6-Suite Quality & Speed Benchmark (`src/bench_local_strata.py`, `strata-inkling 0.1.69` DSpark baseline)
 
 | Local Model | Size / VRAM Exp | Live Decode (Code DSpark) | 2.3K TTFT | GSM8K Fast | IFEval Fast | HumanEval+ Fast | AIME Low | SWE-Hard 8t | **Real OSS SWE 12t** | 6-Suite Avg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -93,6 +99,16 @@
 | `v4-Frontier SQ-8-Turbo` (`.strata`, dropped) | `8.61 GB` / `1,918` | `23.9 / 27.1` (`47.0`) | `3.99s` | 50.0%* | 70.0% | 80.0% | 66.7% | 50.0% (`4/8`) | 50.0% (`4/8`) | 61.1% |
 | **`v4-Frontier IQ3_XXS` (`.gguf`, Max Quality)** | `12.7 GB` / `547` | `16.8` (`16.8`) | `17.90s` | 55.0% | **80.0%** (#1) | **93.3%** | **91.7%** | **62.5%** (`5/8`) | **62.5%** (`5/8`) | **74.2%** |
 | `v4-Frontier LoopCore-UD` (`.gguf`, retired) | `11.6 GB` / `513` | `14.8` | `16.27s` | 55.0% | 65.0% | 93.3% | 91.7% | 62.5% (`5/8`) | 62.5% (`5/8`) | 71.7% |
+
+#### B2. Production Engine Upgrade (`2026-11-29`, Live HTTP `nonstream_bench.py` + `quick14.py` via `llm-gateway :8090`, 16K ctx)
+
+| Deployed Model / Gateway ID | Engine + Drafter + KV | VRAM Exp | Code (~2K) | Explanation | Story | **Geomean** | **2K / 8K TTFT** | `quick14` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `v4 SQ-10` (old `0.1.69` baseline) | `0.1.69` + DSpark + FP16 KV | `1,469` | `27.8` | `28.6` | `25.4` | `27.2 tok/s` | `3.75s / 15.23s` | *(89s stock)* |
+| **`inkling-2-mini-v4` (`v4 SQ-10`, LIVE)** | **`0.1.71` + DFlash2 + `k8v8` (100% lossless)** | `1,221` | **`33.3`** | **`36.2`** *(pk `41.1`)* | **`37.5`** *(pk `43.7`)* | **`35.6 tok/s (+31%)`** | `4.24s / 17.61s` | **`14/14` (`61s`)** |
+| *`v4 SQ-10` + `cold=1` skip (opt-in tested)* | `0.1.71` + DFlash2 + `k8v8` + `cold=1` | `1,221` | `35.3` | `47.6` *(pk `49.6`)* | `44.5` *(pk `48.6`)* | `42.1 tok/s (+55%)` | `4.28s / 17.42s` | *(not deployed)* |
+| **`inkling-2-mini-v4-fast` (`v4 SQ-9-Fast`, LIVE)** | **`0.1.71` + DFlash2 + `k8v8` (100% lossless)** | **`1,486`** | **`38.0`** *(pk `43.5`)* | **`41.4`** *(pk `51.1`)* | **`47.8`** *(pk **`58.0`**)* | **`42.2 tok/s (+55%)`** | **`3.41s / 14.14s`** | **`14/14` (`47s`)** |
+| **`qwen3.8-flash-next-q2_0` (LIVE)** | **`strata 0.1.69` tuned + DFlash2 + `int8`** | `1,608` | **`50.4`** *(pk `53.1`)* | **`48.1`** *(pk `50.9`)* | **`46.3`** | **`48.3 tok/s (+7.6%)`** | **`2.57s / 8.47s`** | **`14/14` (`45s`)** |
 
 ---
 
@@ -114,7 +130,12 @@
 6. **Native `.strata` v1.1 Packing & NVFP4 Exact-Zero Mid-Riser Discovery (SOLVED via `src/export_strata_sq10.py`):**
    - Reverse-engineered the 6-section 4K-aligned `.strata` v1.1 format (`Q8_ROW`/`BF16`/`S6_K` dense trunk + embedded DSpark Block-8 drafter + `S2_K`/`S3_K`/`SF4` experts with SmoothQuant `sq_xd_dn` and frequency-ranked `vram_load_order`), shrinking trunk VRAM from `3.93 GB` (GGUF) → `1.87 GB`, slashing 2.3K TTFT **`4.6×`** (`17.90s → 3.90s`), and boosting code DSpark decode **`2.0–2.54×`** (`16.8 → 33.2 tok/s` `SQ-10` / **`42.65 tok/s` `SQ-9-Fast`**).
    - **Critical Quantization Insight:** Naive `round((W_base + dW)/step + qmax)` on NVFP4 `layers 0..19` hits `6.89%` exact `0.0` weights dead on the mid-riser tie boundary (`1.5`/`3.5`), amplifying `sign(dW_lora)` by `280×–1,500×` and breaking SWE tool calling! Anchoring onto Stock `SQ-10`'s official Hessian-GPTQ codes with unbiased stochastic delta rounding (`apply_unbiased_lora_delta_to_sk`) slashed KLD `47×` (`0.180 → 0.0038`, `Top-1 = 100%`) and restored **`62.5%` Live Real-OSS SWE (`5/8`, 2.5× Stock SQ-10)**!
-   - **Why `SQ-9-Fast` Beats `SQ-8-Turbo`:** Keeping the top `512` hottest experts at `S3_K+S2_K` + `15` `SF4` permanently in VRAM while unifying the remaining `2,545` experts as `S2_K+S2_K` (`1,789` VRAM experts) preserves high DSpark acceptance in real HTTP sessions (`28.1 tok/s` live median / `31.5 tok/s` long-ctx vs `SQ-8-Turbo`'s `23.9 / 27.1 tok/s`) AND preserves `93.3%` HumanEval+ and `83.3%` AIME (`64.9%` vs `61.1%`).
+   - **Why `SQ-9-Fast` Beats `SQ-8-Turbo`:** Keeping the top `512` hottest experts at `S3_K+S2_K` + `15` `SF4` permanently in VRAM while unifying the remaining `2,545` experts as `S2_K+S2_K` preserves high drafter acceptance AND preserves `93.3%` HumanEval+ and `83.3%` AIME (`64.9%` vs `61.1%`).
+7. **`strata-inkling 0.1.71` + Official `Inkling-2-Mini-DFlash2` + `k8v8` Unlocks `+31%–55%` Lossless Speedup on RTX 2080 8 GB (2026-11-29):**
+   - `strata-engine/Inkling-2-Mini-DFlash2` (`Inkling-2-Mini-DFlash2-mix.safetensors`, `552 MB`, `540 MiB` VRAM with host-mapped codebooks) works seamlessly on `v4-Frontier` LoRA-merged `.strata` builds (mathematically lossless speculative verification!) when paired with `--kv k8v8 --draft on` + `STRATA_INK_DFLASH2_FORCE=1` + `STRATA_INK_DEC_PCIE_SHARE=0.35`. (Without `STRATA_INK_DFLASH2_FORCE=1`, `0.1.71` auto-disables DFlash2 on 8 GB GPUs — incorrectly assuming `1,217 MiB` VRAM rather than `540 MiB` with mapped codebooks.)
+   - Multi-token verify windows amortize host-RAM expert reads and activate parallel CPU + PCIe miss-splitting (`STRATA_INK_DEC_PCIE_SHARE=0.35`), jumping **`v4 SQ-10`** from `27.2 → 35.6 tok/s` (`+30.9%`, `14/14` `quick14` in `61s`) and **`v4 SQ-9-Fast`** to **`42.2 tok/s`** (peaks `51–58 tok/s`, `3.41s` @2K / `14.14s` @8K TTFT, **`14/14` `quick14` in `47s`** — matching Qwen `0.1.69`!).
+   - **`[InkCpuProf]` kernel finding:** `ink_host_avx2.cpp::sk_accumulate()` hits `11.4–14.1 GB/s` across 6 `i7-8700K` cores (vs `18.3 GB/s` in Qwen's AVX2 pool) due to per-64-element horizontal reductions and scalar `add_nofuse`. Because `0.1.71 + DFlash2` already closed the gap to `36–42 tok/s` (peaks `58 tok/s`) with zero custom-fork maintenance, a custom C++/CUDA fork is deferred unless a future workload specifically demands `>45 tok/s` on lossless `SQ-10`.
+   - **Qwen `0.1.69` lesson (`strata-q2_0.service`):** Earlier `0.1.65` regressed `-14%` only because `0.1.63+` disabled `STRATA_ROUTE_TAIL_SKIP=7` by default, disabled `MADV_HUGEPAGE`, and warmed cuBLAS before cache sizing (`-96` VRAM slots). Restoring `STRATA_ROUTE_TAIL_SKIP=7`, `STRATA_SM75_PERF=1`, `STRATA_PREFILL_WARM=0`, `STRATA_ARENA_THP=1` on `0.1.69` beat `0.1.59.1` everywhere (`44.9 → 48.3 tok/s`, 8K TTFT `10.26s → 8.47s`, `quick14` `57s → 45s`).
 
 ---
 

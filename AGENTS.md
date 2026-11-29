@@ -43,10 +43,12 @@ This file is the working handbook for future AI agents and engineers picking up 
 | Custom `llama.cpp` (with `Inkling2LoopModel` converter + `llama-imatrix` + `llama-quantize`) | `/home/jimmy/Documents/Github/inkling2-mini-rtx2080-lab/llama.cpp` |
 | Base `Inkling-2-Mini` HF Checkpoint + `mtp.safetensors` (DSpark drafter) | `/home/jimmy/Documents/Github/tinker-math-rl/artifacts/base_inkling2_mini` |
 | Cloned Real-World OSS SWE Repos (12 repos from `SWE-bench/SWE-smith-py`) | `/home/jimmy/Documents/Github/tinker-math-rl/artifacts/real_swe_repos` |
-| Local `strata-inkling` Engine (`0.1.69`, CUDA 13) | `/home/jimmy/.local/share/strata/components/shapes/inkling2/engine/0.1.69-linux-x86_64-cuda-cuda13/strata-inkling` |
-| Strata HTTP Server (`0.1.69`) | `/home/jimmy/.local/share/strata/terminal/0.1.69/serve/server.py` (using `terminal/0.1.69/python/bin/python3.12`) |
-| Installed Strata Configs & Launchers | `/home/jimmy/.local/share/strata/install/` |
-| Local `Qwen3.8-Flash-Next Q2_0` Strata Config | `/home/jimmy/Strata/strata-q2_0.json` |
+| Local `strata-inkling` Engine (`0.1.71`, CUDA 13; `0.1.69` kept as backup) | `/home/jimmy/.local/share/strata/components/shapes/inkling2/engine/0.1.71-linux-x86_64-cuda-cuda13/strata-inkling` |
+| Official Inkling DFlash2 Drafter (`552 MB`, `540 MiB` VRAM) | `/home/jimmy/.local/share/strata/Strata-data/dflash2/Inkling-2-Mini-DFlash2-mix.safetensors` |
+| Strata HTTP Server (`0.1.69` wrapper) | `/home/jimmy/.local/share/strata/terminal/0.1.69/serve/server.py` (using `terminal/0.1.69/python/bin/python3.12`) |
+| Live `llm-gateway` (`127.0.0.1:8090`, GPU-arbitrated 5-backend proxy) | `/home/jimmy/Documents/GitHub/llm-gateway/gateway.py` (`strata-inkling.service :18084` `inkling-2-mini-v4` `SQ-10` + `strata-inkling-fast.service :18085` `inkling-2-mini-v4-fast` `SQ-9-Fast`) |
+| Live Inkling Strata Profiles (used by `llm-gateway` systemd units) | `/home/jimmy/.config/strata/inkling-2-mini.json` (`SQ-10`) & `/home/jimmy/.config/strata/inkling-2-mini-fast.json` (`SQ-9-Fast`) |
+| Local `Qwen3.8-Flash-Next Q2_0` Strata Config (`0.1.69` tuned, `:18081`) | `/home/jimmy/Strata/strata-q2_0-webui.json` (`~/.local/share/strata/components/engine/0.1.69-linux-x86_64-cuda-cuda13/strata`) |
 | Hardware | Single NVIDIA GeForce RTX 2080 (8 GB VRAM, Turing `sm_75`), ~46 GB RAM, 12 CPU threads |
 | Tinker Free Parallelism | Up to **2 concurrent training jobs** on `Inkling-2-Mini:peft:65536:free` + concurrent sampling/eval clients |
 
@@ -166,8 +168,9 @@ tinker checkpoint download --output artifacts/phase5_champion_lora \
   --out-strata artifacts/phase5_strata/Inkling-2-Mini-v5-SQ-9-Fast.strata \
   --device cuda
 
-# 2c. Verify all 6 SHA-256 section hashes & CUDA forward self-check
-/home/jimmy/.local/share/strata/components/shapes/inkling2/engine/0.1.69-linux-x86_64-cuda-cuda13/strata-inkling \
+# 2c. Verify all 6 SHA-256 section hashes & CUDA forward self-check (using 0.1.71)
+LD_LIBRARY_PATH=/home/jimmy/.local/share/strata/components/shapes/inkling2/engine/0.1.71-linux-x86_64-cuda-cuda13 \
+  /home/jimmy/.local/share/strata/components/shapes/inkling2/engine/0.1.71-linux-x86_64-cuda-cuda13/strata-inkling \
   --selfcheck --verify-hash --native artifacts/phase5_strata/Inkling-2-Mini-v5-SQ-10.strata
 
 # 3. (Optional max-quality GGUF backup; needs >= 85 GiB free disk during temp BF16/Q8_0 conversion)
@@ -208,12 +211,16 @@ cd /home/jimmy/Documents/Github/tinker-math-rl
    - Always pass `-o addopts=''` to `pytest` so upstream `pyproject.toml` flags like `--cov` don't crash in the sandbox.
    - Always strip upstream `.git` and initialize a fresh single-commit buggy repo (`prepare_buggy_repo_copy(..., init_clean_git=True)`) so `git diff` works while `git log`/`git checkout` cannot leak gold fixes.
    - Some upstream repos fail under Python 3.12 (e.g. `mahmoud__boltons`); `src/build_real_swe.py` uses a 3-task fail-fast probe to drop incompatible repos automatically.
-6. **Strata `0.1.69` on RTX 2080 (`sm_75` Turing) & Native `.strata` Packing (`src/export_strata_sq10.py`):**
+6. **Strata `0.1.71` + `DFlash2` on RTX 2080 (`sm_75` Turing) & Native `.strata` Packing (`src/export_strata_sq10.py`):**
    - `strata_pack.py` / `iq_pack.py` target Strata's Qwen/Swift PLE engine, **not** `strata-inkling`. To pack custom Inkling-2-Mini weights into native 6-section `.strata` v1.1 (with embedded DSpark drafter and `1.87 GB` `Q8_ROW`/`S6_K` dense trunk vs `3.93 GB` GGUF BF16 trunk), use **`src/export_strata_sq10.py`**!
    - **CRITICAL NVFP4 Exact-Zero Mid-Riser Bug (ALREADY FIXED in `export_strata_sq10.py` — NEVER regress!):** `6.89%` of NVFP4 base weights (`layers 0..19`) are exact `0.0`, which sits dead on the half-integer tie boundary of mid-riser `S2_K` (`1.5`) and `S3_K` (`3.5`). Naive `round((0.0 + dW_lora)/step + qmax)` sign-amplifies tiny `±0.000027` LoRA updates by **`280×–1,500×`** (`corr(q, sign(dW)) = 1.0000`), destroying multi-turn SWE tool calling! Always keep `apply_unbiased_lora_delta_to_sk()` (Stock-GPTQ-Anchored Unbiased LoRA Merge: preserves 100% of Stock SQ-10 Hessian-GPTQ base codes + exact `1.00×` unbiased stochastic delta -> `KLD = 0.0038`, `Top-1 = 100%`) and near-zero unbiased rounding in `encode_sk_torch()` for bit-width-changing presets (`sq9_fast`).
-   - Native `fp16` KV cache + `--max-context 16384 --vram-experts-gb 4.20 --draft dspark --draft-beam 1 --draft-adapt` is the optimal zero-loss RTX 2080 config (`strata-inkling 0.1.69` caps the expert VRAM pool at `3.93 GiB` on 8 GB cards regardless of `--vram-reserve-mib`).
-   - Inside that `3.93 GiB` pool: **`SQ-10`** (`10.47 GB`) fits **`1,469`** experts (`47.8%`, `3.90s` TTFT, `23.3–33.2 tok/s`, `62.5%` Live Real-OSS SWE); **`SQ-9-Fast`** (`8.95 GB`, top-512 hot `S3_K+S2_K` + 15 `SF4` + 2,545 unified `S2_K`) fits **`1,789`** experts (`58.2%`, `0.47s` short / `3.89s` 2.3K TTFT, **`28.1–42.7 tok/s`** = `2.54×` GGUF, `64.9%` avg — strictly dominating all-`S2_K` `SQ-8-Turbo` on both live HTTP `tok/s` and quality!).
-   - Beware synthetic `strata-inkling --bench` alone: greedy token loops can halve adaptive tiering rounds (`29` vs `50`) and inflate synthetic `tok/s`; always verify speed on real code/chat prompts (`strata_control/inkling_probe.py`) and live HTTP (`src/bench_local_strata.py`).
+   - **Optimal RTX 2080 8 GB serving config (`strata-inkling 0.1.71` + `DFlash2` + `k8v8`, 100% lossless):**
+     - Pass `--max-context 16384 --kv k8v8 --vram-experts-gb 4.00 --draft on` with `"drafting": "off"` in the profile JSON (so `server.py` does not inject `--draft dspark`) and env `STRATA_INK_DFLASH2=/home/jimmy/.local/share/strata/Strata-data/dflash2/Inkling-2-Mini-DFlash2-mix.safetensors`, `STRATA_INK_DFLASH2_FORCE=1`, `STRATA_INK_DEC_PCIE_SHARE=0.35`. (Without `STRATA_INK_DFLASH2_FORCE=1`, `0.1.71` skips DFlash2 on 8 GB cards; with mapped host codebooks it takes only `540 MiB` VRAM, leaving `330 MiB` free headroom.)
+     - **Live verified performance (`nonstream_bench.py` + `quick14.py` via `llm-gateway :8090`):**
+       - **`inkling-2-mini-v4` (`SQ-10`, `10.47 GB`, `1,221` VRAM experts):** **`35.6 tok/s`** geomean (`+30.9%` vs `0.1.69 DSpark` `27.2 tok/s`, peaks `41–44 tok/s`), `14/14` `quick14` in `61s`, `62.5%` Live Real-OSS SWE. (Optional `STRATA_INK_TAIL_SKIP=thr=0.08,rank=6,visits=all,renorm=1,cold=1` reaches `42.1 tok/s` if minor KL drift is acceptable.)
+       - **`inkling-2-mini-v4-fast` (`SQ-9-Fast`, `8.95 GB`, `1,486` VRAM experts):** **`42.2 tok/s`** geomean (`38.0–43.5` code / `41.4–51.1` explanation / `47.8–58.0` story, `0.61s`/`3.41s`/`14.14s` TTFT, 100% lossless with zero tail-skip!), **`14/14` `quick14` in `47s`**, `64.9%` 6-suite avg.
+     - Note: invoking `server.py` directly in systemd units (`strata-inkling.service`, `strata-inkling-fast.service`) must **not** pass `--quiet` (`--quiet` is a `strata serve` wrapper flag, not a `server.py` arg).
+   - Beware synthetic `strata-inkling --bench` alone: greedy token loops inflate synthetic `tok/s` and omit real DFlash2 acceptance; always verify speed on real code/explanation/story prompts (`nonstream_bench.py`) and live HTTP (`src/bench_local_strata.py`).
 7. **Protecting Fast Mode (`effort=0.0`) & Local 3-Bit Arithmetic:**
    - Keep `effort=0.0` sampling probability `>= 0.15–0.22` and `ifeval` weight `>= 0.13–0.15` in unified RL mixes to prevent IFEval drift.
    - Global `length_bonus=0.05` dramatically cuts 16K `effort=0.7` truncation (`74% → 42%`), but makes `effort=0.0` GSM8K answers ultra-short (`53` tok) under local 3-bit quantization. In future phases, apply `length_bonus` **conditionally only when `effort > 0.0`**!
