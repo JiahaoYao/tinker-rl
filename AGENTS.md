@@ -1,6 +1,6 @@
 # AGENTS.md — Operational Guide for Coding & RL Agents (`tinker-math-rl`)
 
-This file is the working handbook for future AI agents and engineers picking up **`tinker-math-rl`**. Read this together with [MEMORY.md](MEMORY.md) (which holds the current champion checkpoints, benchmark scoreboards, empirical findings, and Phase 5 roadmap).
+This file is the working handbook for future AI agents and engineers picking up **`tinker-math-rl`**. Read this together with [MEMORY.md](MEMORY.md) (champion checkpoints, benchmark scoreboards, empirical findings, and Phase 5 roadmap) and the auto-discovered modular runbooks under [skills/](skills/) (registered via [.agents/skills.json](.agents/skills.json)).
 
 ---
 
@@ -19,7 +19,7 @@ This file is the working handbook for future AI agents and engineers picking up 
    - **Never** print, commit, or embed secrets in code, YAML, JSON, logs, or markdown. Always run a secret grep before committing:
      ```bash
      grep -rnE "tml-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,}|wandb_v1_[A-Za-z0-9]{20,}" \
-       src/ configs/ tests/ *.md results/
+       src/ configs/ tests/ skills/ .agents/ *.md results/
      ```
 3. **Git & Remote Policy:**
    - Always use **SSH** (`origin` = `git@github.com:JiahaoYao/tinker-rl.git`).
@@ -58,6 +58,12 @@ This file is the working handbook for future AI agents and engineers picking up 
 
 ```text
 tinker-math-rl/
+├── .agents/skills.json              # Auto-registers repo-root skills/ for Antigravity agents
+├── skills/                          # Modular task-focused agent skills (summarized from repo docs)
+│   ├── tinker-rl-training/          # $0.00 Tinker RL/SFT guardrails, recipes, anti-cheat & Phase 5 roadmap
+│   ├── tinker-cloud-eval/           # 26-bench cloud eval commands, maj@4, baselines & dashboard regen
+│   ├── strata-inkling-export/       # LoRA download -> Native SQ-10/SQ-9-Fast .strata & GGUF export
+│   └── rtx2080-strata-serving/      # RTX 2080 8 GB Strata 0.1.71 + DFlash2 + 32K KV + llm-gateway ops
 ├── AGENTS.md                        # This operational handbook for future agents
 ├── MEMORY.md                        # Champion URIs, full benchmark tables, findings, Phase 5 roadmap
 ├── PLAN_PHASE{2,3,4}.md             # Phase design plans

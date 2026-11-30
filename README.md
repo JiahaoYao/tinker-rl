@@ -1,7 +1,7 @@
 # Tinker Math & Agentic Async RL (`tinker-math-rl`)
 
 > **Latest State (`2026-11-29`, Phase 4 Champion `Inkling-2-Mini-v4-Frontier-Agent` + Local RTX 2080 Strata `0.1.71` + `DFlash2` `32K` Deployment):**
-> See **[AGENTS.md](AGENTS.md)** (operational handbook, golden commands, local Strata/`llm-gateway` setup & gotchas) and **[MEMORY.md](MEMORY.md)** (champion Tinker URIs, full 26-benchmark cloud & local RTX 2080 scoreboards, empirical lessons, and Phase 5 roadmap).
+> See **[AGENTS.md](AGENTS.md)** (operational handbook, golden commands, local Strata/`llm-gateway` setup & gotchas), **[MEMORY.md](MEMORY.md)** (champion Tinker URIs, full 26-benchmark cloud & local RTX 2080 scoreboards, empirical lessons, and Phase 5 roadmap), and the modular agent runbooks in **[skills/](skills/)** (auto-discovered via **[.agents/skills.json](.agents/skills.json)**).
 
 A modular, reusable **Asynchronous RL & Agentic Post-Training** framework built on top of **Thinking Machines Lab's Tinker SDK (`v0.40.0`)** and **`tml-renderers` (`Inkling2`)**, tested on the free **`thinkingmachines/Inkling-2-Mini:peft:65536:free`** model ($0.00).
 
@@ -26,9 +26,22 @@ tinker-math-rl/
 │   ├── build_html_report.py # Self-contained static HTML dashboard exporter -> results/dashboard.html
 │   └── sync_wandb.py        # Backfill / live-tail JSONL runs into Weights & Biases
 ├── start_dashboard.sh       # Launch live dashboard (default port 8765 or --port 8785)
+├── .agents/skills.json      # Auto-registers skills/ for Antigravity agent discovery
+├── skills/                  # Modular agent skills (RL training, cloud eval, Strata export, RTX 2080 serving)
 ├── data/                    # Downloaded train/test competition math JSON datasets
 └── results/                 # Baseline summaries, per-run JSONL logs, evals, and dashboard.html
 ```
+
+## Modular Agent Skills (`skills/`)
+
+The repo's operational docs, champion checkpoints, and RTX 2080 serving recipes are summarized into 4 task-focused skills registered via [`.agents/skills.json`](.agents/skills.json):
+
+| Skill | Focus |
+|---|---|
+| [`tinker-rl-training`](skills/tinker-rl-training/SKILL.md) | Free `$0.00` Tinker RL / KL-SFT guardrails, `v4-Frontier` resume recipe, `bwrap` anti-cheat rules, and [Phase 5 roadmap](skills/tinker-rl-training/references/phase5-roadmap.md) |
+| [`tinker-cloud-eval`](skills/tinker-cloud-eval/SKILL.md) | 19-bench 6-axis + 7-bench `16K/32K eff=0.7` + 3-year AIME `maj@4` cloud eval workflows, report/dashboard regen, and verified baselines |
+| [`strata-inkling-export`](skills/strata-inkling-export/SKILL.md) | `weights/..._state` LoRA download, Native `.strata` v1.1 `SQ-10` / `SQ-9-Fast` packing, NVFP4 zero-tie invariant, `--selfcheck --verify-hash`, and optional `IQ3_XXS` GGUF |
+| [`rtx2080-strata-serving`](skills/rtx2080-strata-serving/SKILL.md) | RTX 2080 8 GB serving map (`llm-gateway :8090`, Strata `0.1.71 + DFlash2 + 32K k8v4`, Qwen `0.1.69`), Open WebUI tuning, gotchas, and live benchmarks |
 
 ---
 
