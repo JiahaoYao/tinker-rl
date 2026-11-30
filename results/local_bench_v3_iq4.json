@@ -1,0 +1,219 @@
+{
+  "label": "v3_unified_iq4_xs",
+  "model": "inkling-2-mini-v3-unified-iq4",
+  "mode": "inkling",
+  "boot_seconds": 31.53,
+  "suites": {
+    "speed": {
+      "health": {
+        "status": "ok",
+        "max_context": 16384,
+        "model": "inkling-2-mini-v3-unified-iq4",
+        "family": "inkling2",
+        "images": false,
+        "api_key": false,
+        "image_generation": false,
+        "loaded": true,
+        "service": "strata"
+      },
+      "median_decode_tps": 13.8,
+      "median_short_ttft_s": 1.926,
+      "long_prompt_tokens": 2304,
+      "long_prompt_ttft_s": 18.063,
+      "long_decode_tps": 13.7,
+      "short_runs": [
+        {
+          "ttft_s": 1.964,
+          "elapsed_s": 14.382,
+          "completion_tokens": 171,
+          "prompt_tokens": 32,
+          "decode_tps": 13.8,
+          "engine_timings": {
+            "cache_n": 0,
+            "prompt_n": 32,
+            "prompt_ms": 1950.3,
+            "prompt_per_token_ms": 60.947,
+            "prompt_per_second": 16.4,
+            "predicted_n": 171,
+            "predicted_ms": 12417.9,
+            "predicted_per_token_ms": 72.619,
+            "predicted_per_second": 13.8,
+            "draft_n": 141,
+            "draft_n_accepted": 43
+          },
+          "content_preview": "Python's Global Interpreter Lock (GIL) is a mutex that allows only one thread to execute Python bytecode at a time, even on multi-core systems. This prevents ra"
+        },
+        {
+          "ttft_s": 1.926,
+          "elapsed_s": 15.215,
+          "completion_tokens": 192,
+          "prompt_tokens": 32,
+          "decode_tps": 14.4,
+          "engine_timings": {
+            "cache_n": 0,
+            "prompt_n": 32,
+            "prompt_ms": 1915.9,
+            "prompt_per_token_ms": 59.872,
+            "prompt_per_second": 16.7,
+            "predicted_n": 192,
+            "predicted_ms": 13288.2,
+            "predicted_per_token_ms": 69.209,
+            "predicted_per_second": 14.4,
+            "draft_n": 189,
+            "draft_n_accepted": 81
+          },
+          "content_preview": "from collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    "
+        },
+        {
+          "ttft_s": 1.908,
+          "elapsed_s": 14.523,
+          "completion_tokens": 159,
+          "prompt_tokens": 29,
+          "decode_tps": 12.6,
+          "engine_timings": {
+            "cache_n": 0,
+            "prompt_n": 29,
+            "prompt_ms": 1898.4,
+            "prompt_per_token_ms": 65.462,
+            "prompt_per_second": 15.3,
+            "predicted_n": 159,
+            "predicted_ms": 12614.1,
+            "predicted_per_token_ms": 79.334,
+            "predicted_per_second": 12.6,
+            "draft_n": 155,
+            "draft_n_accepted": 37
+          },
+          "content_preview": "- **Connection-oriented vs. connectionless:** TCP establishes a connection before data transfer, while UDP sends data without establishing a connection.\n- **Rel"
+        }
+      ]
+    },
+    "gsm8k_fast": {
+      "benchmark": "gsm8k_fast",
+      "n": 20,
+      "effort": "none",
+      "mean_acc": 0.5,
+      "correct": 10,
+      "avg_tokens": 48.6,
+      "avg_reasoning_tokens": 0.0,
+      "elapsed_s": 107.3
+    },
+    "ifeval_fast": {
+      "benchmark": "ifeval_fast",
+      "n": 20,
+      "effort": "none",
+      "mean_acc": 0.75,
+      "correct": 15,
+      "avg_tokens": 96.3,
+      "elapsed_s": 177.0
+    },
+    "humaneval_fast": {
+      "benchmark": "humanevalplus_fast",
+      "n": 15,
+      "effort": "none",
+      "mean_acc": 0.9333,
+      "correct": 14,
+      "avg_tokens": 174.9,
+      "elapsed_s": 179.0
+    },
+    "math_low": {
+      "benchmark": "aime_24_26_low",
+      "n": 12,
+      "effort": "low",
+      "mean_acc": 1.0,
+      "correct": 12,
+      "aime24_acc": 1.0,
+      "aime26_acc": 1.0,
+      "avg_tokens": 1130.8,
+      "elapsed_s": 804.5
+    },
+    "swe_hard_local": {
+      "benchmark": "swe_hard_local_8t",
+      "n": 8,
+      "effort": "low",
+      "max_turns": 8,
+      "mean_acc": 0.5,
+      "passed": 4,
+      "avg_turns": 7.12,
+      "avg_tokens": 1220.8,
+      "tool_valid_rate": 1.0,
+      "elapsed_s": 1088.0,
+      "per_task": [
+        {
+          "task_id": "swe_hard_git_vcs_git_01_merge3_overlapping_and_identical",
+          "repo_id": "git_vcs",
+          "ok": false,
+          "turns": 7,
+          "tokens": 1943,
+          "changed_files": []
+        },
+        {
+          "task_id": "swe_hard_git_vcs_git_02_lca_diamond_and_merge_base",
+          "repo_id": "git_vcs",
+          "ok": true,
+          "turns": 5,
+          "tokens": 1191,
+          "changed_files": [
+            "minigit/history.py"
+          ]
+        },
+        {
+          "task_id": "swe_hard_graphql_lite_gql_01_nonnull_error_bubbling_and_path",
+          "repo_id": "graphql_lite",
+          "ok": false,
+          "turns": 7,
+          "tokens": 1514,
+          "changed_files": []
+        },
+        {
+          "task_id": "swe_hard_graphql_lite_gql_02_fragments_and_typename_merging",
+          "repo_id": "graphql_lite",
+          "ok": false,
+          "turns": 8,
+          "tokens": 585,
+          "changed_files": []
+        },
+        {
+          "task_id": "swe_hard_mvcc_db_mvcc_01_snapshot_isolation_and_ryow",
+          "repo_id": "mvcc_db",
+          "ok": true,
+          "turns": 8,
+          "tokens": 1368,
+          "changed_files": [
+            "mvccdb/engine.py",
+            "mvccdb/mvcc.py"
+          ]
+        },
+        {
+          "task_id": "swe_hard_mvcc_db_mvcc_02_fcw_conflict_and_lock_cleanup",
+          "repo_id": "mvcc_db",
+          "ok": false,
+          "turns": 8,
+          "tokens": 478,
+          "changed_files": []
+        },
+        {
+          "task_id": "swe_hard_workflow_actor_flow_01_wildcard_routing_and_hash_zero",
+          "repo_id": "workflow_actor",
+          "ok": true,
+          "turns": 8,
+          "tokens": 1535,
+          "changed_files": [
+            "flownet/broker.py",
+            "flownet/routing.py"
+          ]
+        },
+        {
+          "task_id": "swe_hard_workflow_actor_flow_02_saga_reverse_compensation_and_context",
+          "repo_id": "workflow_actor",
+          "ok": true,
+          "turns": 6,
+          "tokens": 1152,
+          "changed_files": [
+            "flownet/saga.py"
+          ]
+        }
+      ]
+    }
+  },
+  "overall_quality_avg": 0.7367
+}

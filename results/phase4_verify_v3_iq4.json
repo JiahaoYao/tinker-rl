@@ -1,0 +1,92 @@
+{
+  "cli": {
+    "info": "arch=inkling2_loop format=gguf build=GGUF-IQ4_XS layers=24 visits=48 hidden=2304 vocab=200058 experts=128 eos=200006 drafter=dspark images=1 image_pad=200054 parallel=64 spec_opts=1 dspark_f32_widen=1",
+    "bench_rc": 0,
+    "bench_output": "[bench] backend=cuda format=gguf parallel=1 gpus=1 kv=fp16 prompt=256 gen=128 | prefill=99.6 ppts (2.57s) | decode=13.0 tps agg (13.0 tps/slot, 9.86s)\n\n[InkTier] adaptive expert tier on: 1 classes, pool 1.80 GiB, slots 447 x 4.31 MB (of 3072 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 13.25 GB pinned (under 45% of the available RAM; available RAM 41.4 GB): the card reads the cold experts itself\n[InkCUDA] Loaded artifacts/phase3_gguf/Inkling-2-Mini-v3-Unified-IQ4_XS.gguf (GGUF-IQ4_XS, fmt=gguf): trunk=3.93 GB (2.04s), experts=447 GPU0 + 0 GPU-1 / 2625 host (51.08s, ep2=0, p2p=0, hyb=1), sm120_tc=0\n[InkCUDA] prefill chunk 512 (auto: 1826 MiB free after the experts, 960 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] Auto Host KV Offload (kv_fmt=0, 1.64 GiB free VRAM): global KV = 9216 VRAM + 23552 mapped host tokens (736.0 MiB host RAM, max_ctx=32768)\n[InkCUDA] memory: 1826 MiB free after load, runner+KV took 1428 MiB (max_batch=512), DSpark took 78 MiB, 320 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 103.6 ms/token, copy into the card 216.5 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 33 rounds, 442 swaps"
+  },
+  "live": {
+    "model_name": "inkling-2-mini-v3-unified-iq4",
+    "gguf": "artifacts/phase3_gguf/Inkling-2-Mini-v3-Unified-IQ4_XS.gguf",
+    "probes": {
+      "fast_mode_none": {
+        "ok": true,
+        "content": "391",
+        "elapsed_s": 2.26,
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 3,
+          "total_tokens": 32,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        }
+      },
+      "math_low": {
+        "ok": false,
+        "content_tail": "\\boxed{95}",
+        "elapsed_s": 47.88,
+        "usage": {
+          "prompt_tokens": 49,
+          "completion_tokens": 538,
+          "total_tokens": 587,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 528
+          }
+        }
+      },
+      "coding_low": {
+        "ok": true,
+        "content_tail": "         right += 1\n        return left + 1, right - 1\n\n    for i in range(len(s)):\n        l, r = expand(i, i)\n        if r - l > end - start:\n            start, end = l, r\n        l, r = expand(i, i + 1)\n        if r - l > end - start:\n            start, end = l, r\n\n    return s[start:end + 1]\n```",
+        "elapsed_s": 37.13,
+        "usage": {
+          "prompt_tokens": 53,
+          "completion_tokens": 477,
+          "total_tokens": 530,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 272
+          }
+        }
+      },
+      "native_tool_call": {
+        "ok": true,
+        "tool_calls": [
+          {
+            "id": "call_e92ce86d7082439c8eb41456",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\": \"src/app.py\"}"
+            }
+          }
+        ],
+        "content": "",
+        "elapsed_s": 6.18,
+        "usage": {
+          "prompt_tokens": 132,
+          "completion_tokens": 62,
+          "total_tokens": 194,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 25
+          }
+        }
+      }
+    },
+    "boot_seconds": 33.02,
+    "ready": true,
+    "all_probes_passed": false,
+    "server_log_tail": "g: 204 of budget 256 (max 512) tokens, 11.3 tok/s, 20 s\n[strata] thinking: 225 of budget 256 (max 512) tokens, 11.8 tok/s, 21 s\n[strata] thinking: 238 of budget 256 (max 512) tokens, 11.8 tok/s, 22 s\n[strata] thinking: 246 of budget 256 (max 512) tokens, 11.6 tok/s, 23 s\n[strata] thinking budget reached (256 tokens): wrapping up the thinking\n[strata] thinking: 273 of budget 256 (max 512) tokens, 12.1 tok/s, 25 s\n[strata] answering: 289 of max 512 tokens, 12.1 tok/s, 26 s\n[strata] answering: 309 of max 512 tokens, 12.3 tok/s, 27 s\n[strata] answering: 319 of max 512 tokens, 12.1 tok/s, 29 s\n[strata] answering: 336 of max 512 tokens, 12.2 tok/s, 30 s\n[strata] answering: 362 of max 512 tokens, 12.6 tok/s, 31 s\n[strata] answering: 389 of max 512 tokens, 13.0 tok/s, 32 s\n[strata] answering: 411 of max 512 tokens, 13.2 tok/s, 33 s\n[strata] answering: 432 of max 512 tokens, 13.3 tok/s, 35 s\n[strata] answering: 455 of max 512 tokens, 13.6 tok/s, 36 s\n[strata] answering: 474 of max 512 tokens, 13.7 tok/s, 37 s\n[strata] done: 477 tokens in 37 s (13.4 tok/s) (stop, cancel=False)\n[strata] reading the prompt: 131 of 132 tokens, 2 s so far\n[strata] thinking: 11 of budget 128 (max 256) tokens, 10.9 tok/s, 3 s\n[strata] thinking: 29 of budget 128 (max 256) tokens, 13.7 tok/s, 4 s\n[strata] thinking: 46 of budget 128 (max 256) tokens, 14.5 tok/s, 5 s\n[strata] done: 62 tokens in 6 s (15.2 tok/s) (stop, cancel=False)\n\n[strata] stopping (Ctrl+C again to end the engine at once) ...\n[strata] stopped\n",
+    "engine_log_tail": "gine started: /home/jimmy/.local/share/strata/components/shapes/inkling2/engine/0.1.69-linux-x86_64-cuda-cuda13/strata-inkling --serve --native /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase3_gguf/Inkling-2-Mini-v3-Unified-IQ4_XS.gguf --max-context 16384 --vram-experts-gb 1.80 --dspark /home/jimmy/Documents/Github/tinker-math-rl/artifacts/base_inkling2_mini/mtp.safetensors --draft dspark --draft-beam 1 --draft-adapt\n[InkTier] adaptive expert tier on: 1 classes, pool 0.86 GiB, slots 215 x 4.31 MB (of 3072 experts); a round every 4 tokens, 16 swaps\n[InkHybrid] host expert arena 13.25 GB pinned (under 45% of the available RAM; available RAM 40.7 GB): the card reads the cold experts itself\n[InkCUDA] Loaded /home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase3_gguf/Inkling-2-Mini-v3-Unified-IQ4_XS.gguf (GGUF-IQ4_XS, fmt=gguf): trunk=3.93 GB (2.07s), experts=215 GPU0 + 0 GPU-1 / 2857 host (12.90s, ep2=0, p2p=0, hyb=1), sm120_tc=0\n[InkCUDA] prefill chunk 512 (auto: 2226 MiB free after the experts, 448 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)\n[InkCUDA] memory: 2226 MiB free after load, runner+KV took 1392 MiB (max_batch=512), DSpark took 78 MiB, 756 MiB free now\n[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 70.7 ms/token, copy into the card 242.8 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)\n[InkTier] 158 rounds, 908 swaps\n"
+  }
+}

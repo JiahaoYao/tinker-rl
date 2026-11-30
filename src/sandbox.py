@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import os
 import shutil
+import signal
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -148,6 +149,7 @@ class PythonSandbox:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 env=proc_env,
+                start_new_session=True,
             )
             try:
                 stdout_b, stderr_b = await asyncio.wait_for(
@@ -161,8 +163,15 @@ class PythonSandbox:
                 )
             except asyncio.TimeoutError:
                 try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                try:
                     proc.kill()
                 except ProcessLookupError:
                     pass
-                await proc.wait()
+                try:
+                    await asyncio.wait_for(proc.wait(), timeout=3.0)
+                except asyncio.TimeoutError:
+                    pass
                 return SandboxResult(stdout="", stderr="", returncode=-9, timed_out=True)

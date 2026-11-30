@@ -16,6 +16,7 @@ venv/
 data/
 wandb/
 checkpoints/
+artifacts/
 
 # Large per-problem raw eval dumps (keep summaries, train_metrics.jsonl, run_summary.json, dashboard.html, final_report.md)
 results/baseline_*_gsm8k.json

@@ -1,0 +1,34 @@
+# Phase 3 Stage 3A: Ultra-Gentle KL-Anchored Multi-Domain SFT / RFT Warm-Start
+# Combines 70%+ on-policy Inkling RFT & Qwen3.8 STaR-Hint trajectories (Math + Hard Code + Multi-File SWE + Fast-Mode)
+# with exact Strata effort prefixes ({0.0, 0.2, 0.7}) and native Inkling tool-calling dialect.
+run_name: phase3_stage3a_kl_sft_s30
+base_model: "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+datasets:
+  - "local:/home/jimmy/Documents/Github/tinker-math-rl/data/phase3_distill/stage3a_unified_mix.jsonl"
+effort: 0.2
+normalize_boxed: false
+require_boxed: false
+append_boxed_instruction: false
+allow_no_thinking: true
+max_examples: 1600
+max_seq_tokens: 16384
+truncate: true
+optimizer: adam
+lr: 1.0e-5
+lr_schedule: cosine
+warmup_steps: 4
+min_lr_ratio: 0.2
+grad_clip_norm: 1.0
+rank: 32
+kl_anchor_beta: 0.05
+kl_ref_batch_size: 8
+steps: 30
+batch_size: 16
+eval_every: 15
+eval_benchmarks: [aime24, aime26]
+eval_limit: 30
+eval_max_tokens: 8192
+eval_temperature: 0.0
+eval_concurrency: 15
+seed: 42
+wandb_project: tinker-math-rl
