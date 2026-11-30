@@ -35,9 +35,13 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from agentic_tools import SWE_TOOL_SCHEMAS, ToolCall, WorkspaceSandbox
 from coding_env import CodingSingleTurnEnv, grade_code_solution, load_code_tasks
+from fast_quant_env import FastQuantEnv, load_fast_quant_tasks
 from ifeval_env import load_ifeval_tasks, verify_constraints
+from long_context_env import LongContextEnv, load_long_context_tasks
 from math_grader import grade_answer, strip_thinking
+from pi_terminal_env import PI_TOOL_SCHEMAS, PiTerminalEnv, load_pi_terminal_tasks
 from real_swe_env import RealRepoSWEEnv, load_real_swe_tasks
+from research_data_env import RESEARCH_DATA_TOOL_SCHEMAS, ResearchDataEnv, load_research_data_tasks
 from sandbox import PythonSandbox
 from swe_env import MultiFileSWEEnv, load_swe_tasks
 from verify_strata_export import (
@@ -707,7 +711,294 @@ async def run_real_swe_local(
     return res
 
 
-def _start_strata_server(cfg_path: Path, port: int, log_path: Path) -> tuple[subprocess.Popen[Any], Any]:
+async def run_pi_terminal_local(
+    base_url: str,
+    model: str,
+    mode: str,
+    limit: int = 10,
+    max_turns: int = 12,
+) -> dict[str, Any]:
+    """Run held-out Pi CLI terminal + OSS repo tasks LIVE using exact `pi` tools."""
+    t0 = time.time()
+    all_tasks = load_pi_terminal_tasks(REPO_ROOT / "data/pi_agent/test_pi_terminal.jsonl")
+    term_tasks = [t for t in all_tasks if t.get("kind") == "terminal_task"]
+    swe_tasks = [t for t in all_tasks if t.get("kind") == "real_swe"]
+    # Stratified pick: up to 6 terminal (1 per archetype) + rest real_swe
+    seen_arch: set[str] = set()
+    picked: list[dict[str, Any]] = []
+    for t in term_tasks:
+        arch = str(t.get("archetype") or "")
+        if arch not in seen_arch:
+            seen_arch.add(arch)
+            picked.append(t)
+    for t in swe_tasks:
+        if len(picked) >= limit:
+            break
+        picked.append(t)
+    tasks = picked[:limit]
+
+    env = PiTerminalEnv(real_swe_max_turns=max_turns, terminal_max_turns=min(max_turns, 10))
+    chat_url = f"{base_url}/chat/completions"
+    passed = total_turns = total_tok = total_tc = valid_tc = 0
+    per_task: list[dict[str, Any]] = []
+
+    for task in tasks:
+        tid = str(task.get("task_id"))
+        ep_id = f"local_{tid}"
+        ep_task = {**task, "_episode_id": ep_id}
+        try:
+            messages: list[dict[str, Any]] = env.initial_messages(ep_task)
+            ws = env._get_or_create_workspace(ep_task)
+            ep_tok = ep_turns = 0
+            eff_turns = min(max_turns, env.max_turns_for(ep_task))
+            for turn in range(eff_turns):
+                ep_turns += 1
+                try:
+                    resp, _dt = _chat(
+                        chat_url, model, messages, effort="low", mode=mode,
+                        max_tokens=1536, tools=PI_TOOL_SCHEMAS, timeout=240.0,
+                    )
+                except Exception as exc:
+                    per_task.append({"task_id": tid, "ok": False, "turns": ep_turns, "error": str(exc)[:160]})
+                    break
+                ep_tok += int((resp.get("usage") or {}).get("completion_tokens") or 0)
+                msg = resp["choices"][0]["message"]
+                tcs = msg.get("tool_calls") or []
+                asst_msg: dict[str, Any] = {"role": "assistant", "content": msg.get("content") or ""}
+                if tcs:
+                    asst_msg["tool_calls"] = tcs
+                messages.append(asst_msg)
+                if not tcs:
+                    break
+                for tc in tcs:
+                    total_tc += 1
+                    fn = tc.get("function") or {}
+                    name = str(fn.get("name") or "")
+                    raw_args = fn.get("arguments", "{}")
+                    if isinstance(raw_args, dict):
+                        args_dict, vj = raw_args, True
+                    else:
+                        try:
+                            args_dict = json.loads(str(raw_args) or "{}")
+                            vj = isinstance(args_dict, dict)
+                            if not vj:
+                                args_dict = {}
+                        except ValueError:
+                            args_dict, vj = {}, False
+                    if vj:
+                        valid_tc += 1
+                    call = ToolCall(name=name, args=args_dict, valid_json=vj, raw=str(raw_args))
+                    out, _ok = await ws.execute_tool(call)
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": str(tc.get("id") or f"call_{turn}_{total_tc}"),
+                        "name": name or "unknown",
+                        "content": out,
+                    })
+            _rew, info = await env.finalize_async(ep_task)
+            ok = bool(info.get("is_correct", False))
+            passed += int(ok)
+            total_turns += ep_turns
+            total_tok += ep_tok
+            per_task.append({"task_id": tid, "kind": task.get("kind"), "archetype": task.get("archetype"), "ok": ok, "turns": ep_turns, "tokens": ep_tok})
+            print(f"    [Pi-local] {tid:44s} -> {'PASS' if ok else 'FAIL'} (turns={ep_turns}, tok={ep_tok})", flush=True)
+        finally:
+            env.cleanup(ep_id)
+
+    n = max(1, len(tasks))
+    res = {
+        "benchmark": "pi_terminal_local",
+        "n": len(tasks),
+        "mean_acc": round(passed / n, 4),
+        "passed": passed,
+        "avg_turns": round(total_turns / n, 2),
+        "avg_tokens": round(total_tok / n, 1),
+        "tool_valid_rate": round(valid_tc / max(1, total_tc), 4),
+        "elapsed_s": round(time.time() - t0, 1),
+        "per_task": per_task,
+    }
+    print(f"  [Pi-Terminal Local] {passed}/{len(tasks)} ({res['mean_acc']*100:.1f}%) tool_valid={res['tool_valid_rate']*100:.1f}% ({res['elapsed_s']:.0f}s)", flush=True)
+    return res
+
+
+async def run_research_data_local(
+    base_url: str,
+    model: str,
+    mode: str,
+    limit: int = 10,
+    max_turns: int = 10,
+) -> dict[str, Any]:
+    """Run held-out Research & Data-Analysis tasks (all 5 families) LIVE via OpenAI tools."""
+    t0 = time.time()
+    all_tasks = load_research_data_tasks(REPO_ROOT / "data/research_data/test_research_data.jsonl")
+    by_fam: dict[str, list[dict[str, Any]]] = {}
+    for t in all_tasks:
+        by_fam.setdefault(str(t.get("family")), []).append(t)
+    tasks: list[dict[str, Any]] = []
+    per_fam = max(1, limit // max(1, len(by_fam)))
+    for fam in sorted(by_fam):
+        tasks.extend(by_fam[fam][:per_fam])
+    tasks = tasks[:limit]
+
+    env = ResearchDataEnv(max_turns=max_turns)
+    chat_url = f"{base_url}/chat/completions"
+    passed = total_turns = total_tok = total_tc = valid_tc = 0
+    per_task: list[dict[str, Any]] = []
+
+    for task in tasks:
+        tid = str(task.get("task_id"))
+        ep_id = f"local_{tid}"
+        ep_task = {**task, "_episode_id": ep_id}
+        try:
+            messages: list[dict[str, Any]] = env.initial_messages(ep_task)
+            ws = env._get_or_create_workspace(ep_task)
+            ep_tok = ep_turns = 0
+            last_content = ""
+            for turn in range(max_turns):
+                ep_turns += 1
+                try:
+                    resp, _dt = _chat(
+                        chat_url, model, messages, effort="low", mode=mode,
+                        max_tokens=1536, tools=RESEARCH_DATA_TOOL_SCHEMAS, timeout=240.0,
+                    )
+                except Exception as exc:
+                    per_task.append({"task_id": tid, "ok": False, "turns": ep_turns, "error": str(exc)[:160]})
+                    break
+                ep_tok += int((resp.get("usage") or {}).get("completion_tokens") or 0)
+                msg = resp["choices"][0]["message"]
+                last_content = msg.get("content") or ""
+                tcs = msg.get("tool_calls") or []
+                asst_msg: dict[str, Any] = {"role": "assistant", "content": last_content}
+                if tcs:
+                    asst_msg["tool_calls"] = tcs
+                messages.append(asst_msg)
+                if not tcs:
+                    break
+                for tc in tcs:
+                    total_tc += 1
+                    fn = tc.get("function") or {}
+                    name = str(fn.get("name") or "")
+                    raw_args = fn.get("arguments", "{}")
+                    if isinstance(raw_args, dict):
+                        args_dict, vj = raw_args, True
+                    else:
+                        try:
+                            args_dict = json.loads(str(raw_args) or "{}")
+                            vj = isinstance(args_dict, dict)
+                            if not vj:
+                                args_dict = {}
+                        except ValueError:
+                            args_dict, vj = {}, False
+                    if vj:
+                        valid_tc += 1
+                    call = ToolCall(name=name, args=args_dict, valid_json=vj, raw=str(raw_args))
+                    out, _ok = await ws.execute_tool(call)
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": str(tc.get("id") or f"call_{turn}_{total_tc}"),
+                        "name": name or "unknown",
+                        "content": out,
+                    })
+            _rew, info = await env._grade_workspace(ep_task, ws, last_content)
+            ok = bool(info.get("is_correct", False))
+            passed += int(ok)
+            total_turns += ep_turns
+            total_tok += ep_tok
+            per_task.append({"task_id": tid, "family": task.get("family"), "ok": ok, "turns": ep_turns, "tokens": ep_tok})
+            print(f"    [Research-local] {tid:40s} -> {'PASS' if ok else 'FAIL'} (turns={ep_turns}, tok={ep_tok})", flush=True)
+        finally:
+            env.cleanup(ep_id)
+
+    n = max(1, len(tasks))
+    res = {
+        "benchmark": "research_data_local",
+        "n": len(tasks),
+        "mean_acc": round(passed / n, 4),
+        "passed": passed,
+        "avg_turns": round(total_turns / n, 2),
+        "avg_tokens": round(total_tok / n, 1),
+        "tool_valid_rate": round(valid_tc / max(1, total_tc), 4),
+        "elapsed_s": round(time.time() - t0, 1),
+        "per_task": per_task,
+    }
+    print(f"  [Research-Data Local] {passed}/{len(tasks)} ({res['mean_acc']*100:.1f}%) tool_valid={res['tool_valid_rate']*100:.1f}% ({res['elapsed_s']:.0f}s)", flush=True)
+    return res
+
+
+def run_long_context_local(base_url: str, model: str, mode: str, limit: int = 8) -> dict[str, Any]:
+    """Run held-out 11.6K-25.9K Long-Context tasks LIVE inside 32K RTX 2080 VRAM KV."""
+    t0 = time.time()
+    all_tasks = load_long_context_tasks(REPO_ROOT / "data/long_context/test_long_context.jsonl")
+    by_fam: dict[str, list[dict[str, Any]]] = {}
+    for t in all_tasks:
+        by_fam.setdefault(str(t.get("family")), []).append(t)
+    tasks: list[dict[str, Any]] = []
+    per_fam = max(1, limit // max(1, len(by_fam)))
+    for fam in sorted(by_fam):
+        tasks.extend(by_fam[fam][:per_fam])
+    tasks = tasks[:limit]
+
+    env = LongContextEnv()
+    chat_url = f"{base_url}/chat/completions"
+    passed = 0
+    total_tok = 0
+    for t in tasks:
+        resp, _dt = _chat(chat_url, model, env.initial_messages(t), effort="low", mode=mode, max_tokens=1536, timeout=300.0)
+        msg = resp["choices"][0]["message"]
+        txt = msg.get("content") or ""
+        total_tok += int((resp.get("usage") or {}).get("completion_tokens") or 0)
+        _, _r, _d, info = env.step(t, txt, 0)
+        passed += int(bool(info.get("is_correct")))
+    n = max(1, len(tasks))
+    res = {
+        "benchmark": "long_context_local",
+        "n": len(tasks),
+        "mean_acc": round(passed / n, 4),
+        "passed": passed,
+        "avg_tokens": round(total_tok / n, 1),
+        "elapsed_s": round(time.time() - t0, 1),
+    }
+    print(f"  [Long-Context Local 12K-26K] {passed}/{len(tasks)} ({res['mean_acc']*100:.1f}%) ({res['elapsed_s']:.0f}s)", flush=True)
+    return res
+
+
+async def run_fast_quant_local(base_url: str, model: str, mode: str, limit: int = 24) -> dict[str, Any]:
+    """Run held-out effort=0.0 Fast-Quant tasks (step-by-step arith + IFEval + code_fast) LIVE."""
+    t0 = time.time()
+    all_tasks = load_fast_quant_tasks(REPO_ROOT / "data/fast_quant/test_fast_quant.jsonl")
+    by_k: dict[str, list[dict[str, Any]]] = {}
+    for t in all_tasks:
+        by_k.setdefault(str(t.get("kind")), []).append(t)
+    tasks = by_k.get("arith_step", [])[:12] + by_k.get("ifeval", [])[:8] + by_k.get("code_fast", [])[:4]
+    tasks = tasks[:limit]
+
+    env = FastQuantEnv()
+    chat_url = f"{base_url}/chat/completions"
+    passed = 0
+    rew_sum = 0.0
+    total_tok = 0
+    for t in tasks:
+        resp, _dt = _chat(chat_url, model, env.initial_messages(t), effort="none", mode=mode, max_tokens=1024, timeout=180.0)
+        txt = resp["choices"][0]["message"].get("content") or ""
+        total_tok += int((resp.get("usage") or {}).get("completion_tokens") or 0)
+        _, r, _d, info = await env.step_async(t, txt, 0)
+        passed += int(bool(info.get("is_correct")))
+        rew_sum += float(r)
+    n = max(1, len(tasks))
+    res = {
+        "benchmark": "fast_quant_local",
+        "n": len(tasks),
+        "mean_acc": round(passed / n, 4),
+        "mean_reward": round(rew_sum / n, 4),
+        "passed": passed,
+        "avg_tokens": round(total_tok / n, 1),
+        "elapsed_s": round(time.time() - t0, 1),
+    }
+    print(f"  [Fast-Quant Local eff=0] {passed}/{len(tasks)} ({res['mean_acc']*100:.1f}%) rew={res['mean_reward']:.3f} ({res['elapsed_s']:.0f}s)", flush=True)
+    return res
+
+
+def _start_strata_server(cfg_path: Path, port: int, log_path: Path, extra_env: dict[str, str] | None = None) -> tuple[subprocess.Popen[Any], Any]:
     cmd = [
         str(STRATA_PYTHON),
         str(STRATA_SERVER_PY),
@@ -720,10 +1011,14 @@ def _start_strata_server(cfg_path: Path, port: int, log_path: Path) -> tuple[sub
         "--port",
         str(port),
     ]
+    env = os.environ.copy()
+    if extra_env:
+        env.update({str(k): str(v) for k, v in extra_env.items()})
     log_f = open(log_path, "w", encoding="utf-8")
     proc = subprocess.Popen(
         cmd,
         cwd=str(STRATA_CWD),
+        env=env,
         stdout=log_f,
         stderr=subprocess.STDOUT,
         preexec_fn=os.setsid,
@@ -774,10 +1069,13 @@ async def main_async(args: argparse.Namespace) -> None:
         else:
             td_obj = tempfile.TemporaryDirectory(prefix="strata_bench_")
             td = Path(td_obj.name)
+            extra_env: dict[str, str] | None = None
             if args.strata_config:
                 cfg = json.loads(Path(args.strata_config).read_text(encoding="utf-8"))
                 cfg["port"] = args.port
                 cfg["log"] = str(td / "engine.log")
+                if isinstance(cfg.get("env"), dict):
+                    extra_env = {str(k): str(v) for k, v in cfg["env"].items()}
                 cfg_path = td / "bench_cfg.json"
                 cfg_path.write_text(json.dumps(cfg, indent=1), encoding="utf-8")
                 model = args.model or str(cfg.get("model_name") or "strata-model")
@@ -796,7 +1094,7 @@ async def main_async(args: argparse.Namespace) -> None:
             else:
                 raise SystemExit("Provide --base-url, --strata-config, or --gguf")
             t_boot = time.time()
-            proc, log_f = _start_strata_server(cfg_path, args.port, td / "server.log")
+            proc, log_f = _start_strata_server(cfg_path, args.port, td / "server.log", extra_env=extra_env)
             boot_s = round(time.time() - t_boot, 2)
             base_url = f"http://127.0.0.1:{args.port}/v1"
             print(f"[STRATA] Ready on {base_url} (model={model}, boot={boot_s:.1f}s)", flush=True)
@@ -828,6 +1126,22 @@ async def main_async(args: argparse.Namespace) -> None:
         if "real_swe_local" in suites:
             out["suites"]["real_swe_local"] = await run_real_swe_local(
                 base_url, model, args.mode, per_repo=args.real_swe_per_repo, max_turns=12
+            )
+        if "pi_terminal_local" in suites:
+            out["suites"]["pi_terminal_local"] = await run_pi_terminal_local(
+                base_url, model, args.mode, limit=args.pi_limit, max_turns=12
+            )
+        if "research_data_local" in suites:
+            out["suites"]["research_data_local"] = await run_research_data_local(
+                base_url, model, args.mode, limit=args.research_limit, max_turns=10
+            )
+        if "long_context_local" in suites:
+            out["suites"]["long_context_local"] = run_long_context_local(
+                base_url, model, args.mode, limit=args.long_ctx_limit
+            )
+        if "fast_quant_local" in suites:
+            out["suites"]["fast_quant_local"] = await run_fast_quant_local(
+                base_url, model, args.mode, limit=args.fast_quant_limit
             )
 
         # Compute clean quality composite across executed accuracy suites
@@ -873,6 +1187,10 @@ def main() -> None:
     p.add_argument("--aime-per-bench", type=int, default=6)
     p.add_argument("--swe-per-repo", type=int, default=2)
     p.add_argument("--real-swe-per-repo", type=int, default=2)
+    p.add_argument("--pi-limit", type=int, default=10)
+    p.add_argument("--research-limit", type=int, default=10)
+    p.add_argument("--long-ctx-limit", type=int, default=8)
+    p.add_argument("--fast-quant-limit", type=int, default=24)
     p.add_argument("--out-json", required=True)
     asyncio.run(main_async(p.parse_args()))
 

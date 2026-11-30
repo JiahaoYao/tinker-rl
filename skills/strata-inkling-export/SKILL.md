@@ -29,23 +29,36 @@ tinker checkpoint download --output artifacts/phase5_champion_lora \
   "tinker://<run_id>:train:0/weights/<best_state_name>"
 ```
 
-### Step 2: Pack Native `.strata` v1.1 (`SQ-10` and/or `SQ-9-Fast`)
+### Step 2: Pack Native `.strata` v1.1 (`SQ-11-HQ`, `SQ-10`, `SQ-9-Fast`, plus FP32 Multi-LoRA Soup!)
+`src/export_strata_sq10.py` supports both single LoRAs (`--lora-dir`) and zero-cost FP32 multi-LoRA soups (`--lora-soup "path1:w1,path2:w2"` with `--soup-mode linear|ties`), plus the new homogeneous **`sq11_hq`** preset (`3,057 S3_K+S3_K + 15 SF4`, `11.66 GB` — **`4.68×`** lower `down_proj` wMSE than `SQ-10`, corr `0.9111 → 0.9795`, while staying smaller than `12.66 GB` `IQ3_XXS` GGUF and preserving full native `0.1.71 + DFlash2 + 32K` speed!):
 ```bash
-LORA="artifacts/phase5_champion_lora/<downloaded_subdir>"
+LORA_A="artifacts/phase5_loras/v5_apex_s100/<subdir>"
+LORA_B="artifacts/phase5_loras/fast_quant_s40/<subdir>"
 
-# Primary coding-agent tier: SQ-10 (10.47 GB, KLD=0.0038, Top-1=100%, best SWE accuracy)
+# 1. Flagship Max-Quality Native tier: SQ-11-HQ + FP32 Linear LoRA Soup (11.66 GB, homogeneous S3_K+S3_K)
 /home/jimmy/anaconda3/envs/dl/bin/python src/export_strata_sq10.py \
-  --lora-dir "$LORA" --preset sq10 --build-name SQ-10 \
-  --out-strata artifacts/phase5_strata/Inkling-2-Mini-v5-SQ-10.strata \
+  --lora-soup "${LORA_A}:0.55,${LORA_B}:0.45" --soup-mode linear \
+  --imatrix artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier.imatrix \
+  --preset sq11_hq --build-name SQ-11-HQ \
+  --out-strata artifacts/phase5_strata/Inkling-2-Mini-v5-Apex-Soup-SQ-11-HQ.strata \
   --device cuda
 
-# Fastest daily tier: SQ-9-Fast (8.95 GB, top-512 hot S3_K+S2_K + 15 SF4 + 2,545 imatrix S2_K)
+# 2. Primary balanced tier: SQ-10 (10.47 GB, KLD=0.0038, Top-1=100%, Stock-GPTQ-anchored)
 /home/jimmy/anaconda3/envs/dl/bin/python src/export_strata_sq10.py \
-  --lora-dir "$LORA" --imatrix artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier.imatrix \
+  --lora-soup "${LORA_A}:0.55,${LORA_B}:0.45" --soup-mode linear \
+  --preset sq10 --build-name SQ-10 \
+  --out-strata artifacts/phase5_strata/Inkling-2-Mini-v5-Apex-Soup-SQ-10.strata \
+  --device cuda
+
+# 3. Fastest daily / Pi-Agent tier: SQ-9-Fast (8.95 GB, top-512 hot S3_K+S2_K + 15 SF4 + 2,545 imatrix S2_K)
+/home/jimmy/anaconda3/envs/dl/bin/python src/export_strata_sq10.py \
+  --lora-dir "artifacts/phase5_loras/pi_terminal_s60/<subdir>" \
+  --imatrix artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier.imatrix \
   --preset sq9_fast --build-name SQ-10 \
-  --out-strata artifacts/phase5_strata/Inkling-2-Mini-v5-SQ-9-Fast.strata \
+  --out-strata artifacts/phase5_strata/Inkling-2-Mini-v5-Pi-Agent-SQ-9-Fast.strata \
   --device cuda
 ```
+- **Why `SQ-11-HQ` > `SQ-10` for local arithmetic/IFEval:** `SQ-10` quantizes `down_proj` to `2.19 bpw` (`S2_K`) on `2,399/3,072` experts (`down_wmse = 1.317e-4`). Upgrading all `3,057` non-SF4 experts homogeneously to `S3_K+S3_K` cuts `down_proj` wMSE **`4.68×`** (`2.812e-5`) and `gate_up` wMSE `-33%` with zero VRAM tier fragmentation.
 - **Why `SQ-9-Fast` over `SQ-8-Turbo`:** `SQ-8-Turbo` (all `S2_K`) was strictly dominated — lower quality (`61.1%` vs `64.9%`) and slower in live HTTP sessions due to lower drafter acceptance. Do not use `sq8_turbo` for production.
 
 ### Step 3: Mandatory Hash & Forward Self-Check

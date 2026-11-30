@@ -37,8 +37,12 @@ from curriculum import OnlineTaskCurriculum, WeightedDomainCurriculum, load_math
 from env import MathSingleTurnEnv, Trajectory, run_episode, sample_group
 from eval_code import evaluate_code_benchmark
 from eval_math import DEFAULT_MODEL, evaluate_benchmark
+from fast_quant_env import FastQuantEnv, load_fast_quant_tasks
 from ifeval_env import IFEvalEnv, load_ifeval_tasks
+from long_context_env import LongContextEnv, load_long_context_tasks
+from pi_terminal_env import PiTerminalEnv, load_pi_terminal_tasks
 from real_swe_env import RealRepoSWEEnv, load_real_swe_tasks
+from research_data_env import ResearchDataEnv, load_research_data_tasks
 from rsc_losses import register_rsc_loss
 from swe_env import MultiFileSWEEnv, load_swe_tasks
 from unified_env import UnifiedMultiDomainEnv, load_unified_tasks
@@ -141,6 +145,33 @@ def sample_effort_level(
     return last_eff
 
 
+def apply_length_efficiency_bonus(
+    trajs: list[Trajectory],
+    *,
+    length_bonus: float,
+    min_effort: float,
+    episode_effort: float | None,
+    budget: int,
+) -> bool:
+    """Apply optional mild length-efficiency bonus to correct rollouts ONLY when effort >= min_effort.
+
+    Gating with `min_effort > 0` (e.g. `0.01`) keeps `effort=0.0` fast-mode answers from being
+    compressed into ultra-terse mental jumps that degrade under local 2-3 bit quantization, while
+    still cutting high-effort 16K/32K truncation!
+    """
+    eff_val = float(episode_effort) if episode_effort is not None else 0.0
+    if length_bonus <= 0.0 or eff_val < float(min_effort):
+        return False
+    if not trajs or not any(t.is_correct for t in trajs) or all(t.is_correct for t in trajs):
+        return False
+    b = float(max(1, budget))
+    for t in trajs:
+        if t.is_correct:
+            eff_frac = max(0.0, 1.0 - float(t.total_sampled_tokens) / b)
+            t.reward = float(t.reward) + float(length_bonus) * eff_frac
+    return True
+
+
 async def prune_old_best_checkpoints(
     rest_client: Any,
     saved_best_paths: list[str],
@@ -183,7 +214,16 @@ class AsyncTinkerRLTrainer:
         self.effort_probs = parse_effort_probs(getattr(args, "effort_probs", None))
         self._effort_rng = random.Random(args.seed + 777)
         self.is_coding_env = args.env in ("coding", "agentic_coding", "native_coding")
-        self.is_multi_turn = args.env in ("agentic_python", "agentic_coding", "native_coding", "swe_agent", "real_swe", "unified")
+        self.is_multi_turn = args.env in (
+            "agentic_python",
+            "agentic_coding",
+            "native_coding",
+            "swe_agent",
+            "real_swe",
+            "pi_terminal",
+            "research_data",
+            "unified",
+        )
 
         if args.env == "agentic_python":
             self.env: Any = AgenticMathPythonEnv(max_turns=args.max_turns)
@@ -199,11 +239,24 @@ class AsyncTinkerRLTrainer:
             self.env = RealRepoSWEEnv(max_turns=getattr(args, "real_swe_max_turns", args.max_turns))
         elif args.env == "ifeval":
             self.env = IFEvalEnv()
+        elif args.env == "long_context":
+            self.env = LongContextEnv()
+        elif args.env == "fast_quant":
+            self.env = FastQuantEnv()
+        elif args.env == "pi_terminal":
+            self.env = PiTerminalEnv(
+                real_swe_max_turns=getattr(args, "real_swe_max_turns", args.max_turns),
+                terminal_max_turns=min(args.max_turns, 10),
+            )
+        elif args.env == "research_data":
+            self.env = ResearchDataEnv(max_turns=args.max_turns)
         elif args.env == "unified":
             self.env = UnifiedMultiDomainEnv(
                 code_agentic_max_turns=getattr(args, "code_agentic_max_turns", min(args.max_turns, 6)),
                 swe_max_turns=min(args.max_turns, 8),
                 real_swe_max_turns=getattr(args, "real_swe_max_turns", max(args.max_turns, 12)),
+                pi_max_turns=getattr(args, "real_swe_max_turns", 14),
+                research_max_turns=min(args.max_turns, 10),
             )
         else:
             self.env = MathSingleTurnEnv(max_tokens=args.max_tokens)
@@ -226,6 +279,18 @@ class AsyncTinkerRLTrainer:
             if not if_file.exists():
                 if_file = Path(args.train_datasets[0])
             tasks = load_ifeval_tasks(if_file)
+        elif args.env == "long_context":
+            lc_file = Path(getattr(args, "long_context_train_path", "") or args.train_datasets[0])
+            tasks = load_long_context_tasks(lc_file)
+        elif args.env == "fast_quant":
+            fq_file = Path(getattr(args, "fast_quant_train_path", "") or args.train_datasets[0])
+            tasks = load_fast_quant_tasks(fq_file)
+        elif args.env == "pi_terminal":
+            pi_file = Path(getattr(args, "pi_terminal_train_path", "") or args.train_datasets[0])
+            tasks = load_pi_terminal_tasks(pi_file)
+        elif args.env == "research_data":
+            rd_file = Path(getattr(args, "research_data_train_path", "") or args.train_datasets[0])
+            tasks = load_research_data_tasks(rd_file)
         elif args.env == "unified":
             tasks = load_unified_tasks(
                 math_dir=Path(args.train_dir) if args.train_datasets else None,
@@ -234,9 +299,14 @@ class AsyncTinkerRLTrainer:
                 code_dir=Path(args.code_dir) if getattr(args, "code_dir", None) else None,
                 code_single_datasets=getattr(args, "code_single_datasets", None) or None,
                 code_agentic_datasets=getattr(args, "code_agentic_datasets", None) or None,
+                bcb_agentic_path=Path(getattr(args, "bcb_agentic_train_path", "")) if getattr(args, "bcb_agentic_train_path", None) else None,
                 swe_path=Path(getattr(args, "swe_train_path", "")) if getattr(args, "swe_train_path", None) else None,
                 real_swe_path=Path(getattr(args, "real_swe_train_path", "")) if getattr(args, "real_swe_train_path", None) else None,
                 ifeval_path=Path(getattr(args, "ifeval_train_path", "")) if getattr(args, "ifeval_train_path", None) else None,
+                long_context_path=Path(getattr(args, "long_context_train_path", "")) if getattr(args, "long_context_train_path", None) else None,
+                fast_quant_path=Path(getattr(args, "fast_quant_train_path", "")) if getattr(args, "fast_quant_train_path", None) else None,
+                pi_terminal_path=Path(getattr(args, "pi_terminal_train_path", "")) if getattr(args, "pi_terminal_train_path", None) else None,
+                research_data_path=Path(getattr(args, "research_data_train_path", "")) if getattr(args, "research_data_train_path", None) else None,
             )
         else:
             tasks = load_math_tasks(
@@ -342,14 +412,14 @@ class AsyncTinkerRLTrainer:
                 if len(self.recent_unfiltered_rewards) > 64:
                     self.recent_unfiltered_rewards = self.recent_unfiltered_rewards[-64:]
 
-                # Optional mild length-efficiency bonus on correct rollouts (preserves strict correctness dominance)
-                len_bonus = float(getattr(self.args, "length_bonus", 0.0) or 0.0)
-                if len_bonus > 0.0 and any(t.is_correct for t in trajs) and not all(t.is_correct for t in trajs):
-                    budget = float(max(1, getattr(self.args, "max_total_tokens", self.args.max_tokens)))
-                    for t in trajs:
-                        if t.is_correct:
-                            eff_frac = max(0.0, 1.0 - float(t.total_sampled_tokens) / budget)
-                            t.reward = float(t.reward) + len_bonus * eff_frac
+                # Effort-conditional length-efficiency bonus (when length_bonus_min_effort > 0, never compresses effort=0.0!)
+                apply_length_efficiency_bonus(
+                    trajs,
+                    length_bonus=float(getattr(self.args, "length_bonus", 0.0) or 0.0),
+                    min_effort=float(getattr(self.args, "length_bonus_min_effort", 0.0) or 0.0),
+                    episode_effort=group_effort,
+                    budget=int(getattr(self.args, "max_total_tokens", self.args.max_tokens)),
+                )
 
             advs = compute_group_advantages(trajs, normalize_std=self.algo.normalize_std)
             if advs is None:
@@ -429,7 +499,7 @@ class AsyncTinkerRLTrainer:
         code_eval_dir = Path(getattr(self.args, "code_eval_dir", "/home/jimmy/Documents/Github/tinker-math-rl/data/code/test"))
         summaries: list[dict[str, Any]] = []
 
-        if self.args.env == "unified":
+        if self.args.env in ("unified", "long_context", "fast_quant", "pi_terminal", "research_data"):
             for bench in self.args.eval_benchmarks:
                 if bench == "swe_agent":
                     swe_p = Path(getattr(self.args, "swe_eval_path", None) or "/home/jimmy/Documents/Github/tinker-math-rl/data/swe/test_swe.jsonl")
@@ -454,6 +524,52 @@ class AsyncTinkerRLTrainer:
                         )
                         summaries.append(s)
                         print(f"  [EVAL step={step}] real_swe: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}, turns={s['avg_turns']:.2f}")
+                elif bench == "long_context":
+                    lc_p = Path(getattr(self.args, "long_context_eval_path", None) or "/home/jimmy/Documents/Github/tinker-math-rl/data/long_context/test_long_context.jsonl")
+                    if lc_p.is_file():
+                        lc_tasks = load_long_context_tasks(lc_p)[: min(self.args.eval_limit, 24)]
+                        s = await self._eval_generic_env(
+                            sampler, LongContextEnv(), lc_tasks,
+                            name="long_context", effort=self.args.effort, max_tokens=2048,
+                            max_turns=1, concurrency=min(self.args.eval_concurrency, 10),
+                        )
+                        summaries.append(s)
+                        print(f"  [EVAL step={step}] long_context: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}")
+                elif bench == "fast_quant":
+                    fq_p = Path(getattr(self.args, "fast_quant_eval_path", None) or "/home/jimmy/Documents/Github/tinker-math-rl/data/fast_quant/test_fast_quant.jsonl")
+                    if fq_p.is_file():
+                        fq_tasks = load_fast_quant_tasks(fq_p)[: min(self.args.eval_limit, 36)]
+                        s = await self._eval_generic_env(
+                            sampler, FastQuantEnv(), fq_tasks,
+                            name="fast_quant", effort=0.0, max_tokens=1024,
+                            max_turns=1, concurrency=min(self.args.eval_concurrency, 12),
+                        )
+                        summaries.append(s)
+                        print(f"  [EVAL step={step}] fast_quant: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}")
+                elif bench == "pi_terminal":
+                    pi_p = Path(getattr(self.args, "pi_terminal_eval_path", None) or "/home/jimmy/Documents/Github/tinker-math-rl/data/pi_agent/test_pi_terminal.jsonl")
+                    if pi_p.is_file():
+                        pi_turns = getattr(self.args, "real_swe_max_turns", 14)
+                        pi_tasks = load_pi_terminal_tasks(pi_p)[: min(self.args.eval_limit, 32)]
+                        s = await self._eval_generic_env(
+                            sampler, PiTerminalEnv(real_swe_max_turns=pi_turns), pi_tasks,
+                            name="pi_terminal", effort=self.args.effort, max_tokens=2048,
+                            max_turns=pi_turns, concurrency=min(self.args.eval_concurrency, 8),
+                        )
+                        summaries.append(s)
+                        print(f"  [EVAL step={step}] pi_terminal: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}, turns={s['avg_turns']:.2f}")
+                elif bench == "research_data":
+                    rd_p = Path(getattr(self.args, "research_data_eval_path", None) or "/home/jimmy/Documents/Github/tinker-math-rl/data/research_data/test_research_data.jsonl")
+                    if rd_p.is_file():
+                        rd_turns = min(self.args.max_turns, 10)
+                        rd_tasks = load_research_data_tasks(rd_p)[: min(self.args.eval_limit, 32)]
+                        s = await self._eval_generic_env(
+                            sampler, ResearchDataEnv(max_turns=rd_turns), rd_tasks,
+                            name="research_data", effort=self.args.effort, max_tokens=2048,
+                            max_turns=rd_turns, concurrency=min(self.args.eval_concurrency, 8),
+                        )
+                        summaries.append(s)
+                        print(f"  [EVAL step={step}] research_data: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}, turns={s['avg_turns']:.2f}")
                 elif bench == "ifeval":
                     if_p = Path(getattr(self.args, "ifeval_eval_path", None) or "/home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/test_ifeval.jsonl")
                     if if_p.is_file():
@@ -868,7 +984,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--topk-aux", type=int, default=4)
     p.add_argument(
         "--env",
-        choices=["math", "agentic_python", "coding", "agentic_coding", "native_coding", "swe_agent", "real_swe", "ifeval", "unified"],
+        choices=[
+            "math",
+            "agentic_python",
+            "coding",
+            "agentic_coding",
+            "native_coding",
+            "swe_agent",
+            "real_swe",
+            "ifeval",
+            "long_context",
+            "fast_quant",
+            "pi_terminal",
+            "research_data",
+            "unified",
+        ],
         default="math",
     )
     p.add_argument("--max-turns", type=int, default=4)
@@ -876,6 +1006,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--real-swe-max-turns", type=int, default=14)
     p.add_argument("--max-total-tokens", type=int, default=24576, help="Total multi-turn context budget guard.")
     p.add_argument("--length-bonus", type=float, default=0.0, help="Optional mild efficiency bonus on correct rollouts (e.g. 0.05).")
+    p.add_argument(
+        "--length-bonus-min-effort",
+        type=float,
+        default=0.0,
+        help="Minimum episode effort required to apply length_bonus (set 0.01 in Phase 5+ to protect effort=0.0).",
+    )
     p.add_argument(
         "--effort-probs",
         default=None,
@@ -887,9 +1023,14 @@ def build_parser() -> argparse.ArgumentParser:
         default=1,
         help="Auto-prune older intermediate best_s* sampler checkpoints via Tinker RestClient, keeping last N.",
     )
+    p.add_argument("--bcb-agentic-train-path", default=None, help="Dedicated BigCodeBench agentic JSONL path for unified env.")
     p.add_argument("--swe-train-path", default=None, help="Optional SWE JSONL path for unified env.")
     p.add_argument("--real-swe-train-path", default=None, help="Optional Real-World OSS SWE JSONL path for unified env.")
     p.add_argument("--ifeval-train-path", default=None, help="Optional IFEval JSONL path for unified env.")
+    p.add_argument("--long-context-train-path", default=None, help="Optional Long-Context JSONL path.")
+    p.add_argument("--fast-quant-train-path", default=None, help="Optional Fast-Quant JSONL path.")
+    p.add_argument("--pi-terminal-train-path", default=None, help="Optional Pi Terminal Agent JSONL path.")
+    p.add_argument("--research-data-train-path", default=None, help="Optional Research & Data-Analysis JSONL path.")
     p.add_argument("--code-dir", default=None, help="Optional code train dir for unified env.")
     p.add_argument("--code-single-datasets", nargs="*", default=None, help="Code single-turn datasets for unified env.")
     p.add_argument("--code-agentic-datasets", nargs="*", default=None, help="Code agentic datasets for unified env.")
@@ -901,6 +1042,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--swe-eval-path", default=None, help="Optional held-out SWE JSONL path for unified periodic eval.")
     p.add_argument("--real-swe-eval-path", default=None, help="Optional held-out Real-World OSS SWE JSONL path for unified periodic eval.")
     p.add_argument("--ifeval-eval-path", default=None, help="Optional held-out IFEval JSONL path for unified periodic eval.")
+    p.add_argument("--long-context-eval-path", default=None, help="Optional held-out Long-Context JSONL path.")
+    p.add_argument("--fast-quant-eval-path", default=None, help="Optional held-out Fast-Quant JSONL path.")
+    p.add_argument("--pi-terminal-eval-path", default=None, help="Optional held-out Pi Terminal JSONL path.")
+    p.add_argument("--research-data-eval-path", default=None, help="Optional held-out Research-Data JSONL path.")
     p.add_argument("--code-eval-dir", default="/home/jimmy/Documents/Github/tinker-math-rl/data/code/test")
 
     # Data & curriculum

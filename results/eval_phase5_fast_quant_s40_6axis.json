@@ -1,0 +1,205 @@
+{
+  "label": "fast_quant_s40_6axis",
+  "model_path": "tinker://ec7c3806-ca4a-599b-a9be-af9017e01e10:train:0/sampler_weights/phase5_fast_quant_closure_s60_best_s40",
+  "benchmarks": {
+    "real_swe_heldout": {
+      "benchmark": "real_swe_heldout",
+      "n": 44,
+      "effort": 0.2,
+      "max_turns": 14,
+      "mean_acc": 0.8409,
+      "avg_tokens": 1534.6,
+      "avg_turns": 8.34,
+      "truncated_rate": 0.0455,
+      "elapsed_s": 303.8,
+      "tool_valid_rate": 0.947
+    },
+    "swe_agent_hard_heldout": {
+      "benchmark": "swe_agent_hard_heldout",
+      "n": 40,
+      "effort": 0.2,
+      "max_turns": 8,
+      "mean_acc": 0.7,
+      "avg_tokens": 1400.5,
+      "avg_turns": 6.78,
+      "truncated_rate": 0.0,
+      "elapsed_s": 144.2,
+      "tool_valid_rate": 1.0
+    },
+    "leetcode_native4t": {
+      "benchmark": "leetcode_native4t",
+      "n": 30,
+      "effort": 0.2,
+      "max_turns": 4,
+      "mean_acc": 0.8,
+      "avg_tokens": 2100.9,
+      "avg_turns": 2.8,
+      "truncated_rate": 0.1,
+      "elapsed_s": 104.1,
+      "tool_valid_rate": 1.0
+    },
+    "codeforces_native4t": {
+      "benchmark": "codeforces_native4t",
+      "n": 30,
+      "effort": 0.2,
+      "max_turns": 4,
+      "mean_acc": 0.6,
+      "avg_tokens": 3015.0,
+      "avg_turns": 3.1,
+      "truncated_rate": 0.1667,
+      "elapsed_s": 112.0,
+      "tool_valid_rate": 0.9889
+    },
+    "bigcodebench_hard_native4t": {
+      "benchmark": "bigcodebench_hard_native4t",
+      "n": 40,
+      "effort": 0.2,
+      "max_turns": 4,
+      "mean_acc": 0.25,
+      "avg_tokens": 718.8,
+      "avg_turns": 3.3,
+      "truncated_rate": 0.0,
+      "elapsed_s": 97.4,
+      "tool_valid_rate": 1.0
+    },
+    "humanevalplus_eff02": {
+      "benchmark": "humanevalplus_eff02",
+      "n": 50,
+      "effort": 0.2,
+      "max_turns": 1,
+      "mean_acc": 0.96,
+      "avg_tokens": 330.8,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0,
+      "elapsed_s": 26.2
+    },
+    "humanevalplus_eff00": {
+      "benchmark": "humanevalplus_eff00",
+      "n": 50,
+      "effort": 0.0,
+      "max_turns": 1,
+      "mean_acc": 0.94,
+      "avg_tokens": 423.9,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.02,
+      "elapsed_s": 30.7
+    },
+    "leetcode_1t": {
+      "benchmark": "leetcode_1t",
+      "n": 30,
+      "effort": 0.2,
+      "max_turns": 1,
+      "mean_acc": 0.7333,
+      "avg_tokens": 1586.6,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.1333,
+      "elapsed_s": 98.0
+    },
+    "codeforces_1t": {
+      "benchmark": "codeforces_1t",
+      "n": 30,
+      "effort": 0.2,
+      "max_turns": 1,
+      "mean_acc": 0.4333,
+      "avg_tokens": 2654.0,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.4,
+      "elapsed_s": 112.8
+    },
+    "bigcodebench_hard_1t": {
+      "benchmark": "bigcodebench_hard_1t",
+      "n": 40,
+      "effort": 0.2,
+      "max_turns": 1,
+      "mean_acc": 0.175,
+      "avg_tokens": 794.4,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0,
+      "elapsed_s": 54.3
+    },
+    "math_amc23": {
+      "benchmark": "math_amc23",
+      "n": 50,
+      "effort": 0.2,
+      "mean_acc": 0.9,
+      "avg_tokens": 1698.5,
+      "truncated_rate": 0.06
+    },
+    "math_aime24": {
+      "benchmark": "math_aime24",
+      "n": 30,
+      "effort": 0.2,
+      "mean_acc": 0.8333,
+      "avg_tokens": 2393.4,
+      "truncated_rate": 0.1
+    },
+    "math_aime25": {
+      "benchmark": "math_aime25",
+      "n": 30,
+      "effort": 0.2,
+      "mean_acc": 0.7667,
+      "avg_tokens": 3425.9,
+      "truncated_rate": 0.1667
+    },
+    "math_aime26": {
+      "benchmark": "math_aime26",
+      "n": 30,
+      "effort": 0.2,
+      "mean_acc": 0.7667,
+      "avg_tokens": 3094.0,
+      "truncated_rate": 0.1333
+    },
+    "math_minerva": {
+      "benchmark": "math_minerva",
+      "n": 50,
+      "effort": 0.2,
+      "mean_acc": 0.46,
+      "avg_tokens": 587.0,
+      "truncated_rate": 0.0
+    },
+    "math_olympiad_bench": {
+      "benchmark": "math_olympiad_bench",
+      "n": 50,
+      "effort": 0.2,
+      "mean_acc": 0.44,
+      "avg_tokens": 5074.4,
+      "truncated_rate": 0.2
+    },
+    "ifeval_eff00": {
+      "benchmark": "ifeval_eff00",
+      "n": 60,
+      "effort": 0.0,
+      "max_turns": 1,
+      "mean_acc": 0.9333,
+      "avg_tokens": 383.6,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0167,
+      "elapsed_s": 18.3
+    },
+    "ifeval_eff02": {
+      "benchmark": "ifeval_eff02",
+      "n": 60,
+      "effort": 0.2,
+      "max_turns": 1,
+      "mean_acc": 0.95,
+      "avg_tokens": 386.9,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0,
+      "elapsed_s": 21.2
+    },
+    "gsm8k_eff00": {
+      "benchmark": "gsm8k_eff00",
+      "n": 60,
+      "effort": 0.0,
+      "mean_acc": 1.0,
+      "avg_tokens": 270.8,
+      "truncated_rate": 0.0
+    }
+  },
+  "math_6bench_avg": 0.6945,
+  "code_hard_1t_avg": 0.5833,
+  "code_hard_native4t_avg": 0.7,
+  "swe_agent_hard_acc": 0.7,
+  "real_swe_acc": 0.8409,
+  "total_elapsed_s": 1710.8
+}

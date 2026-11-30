@@ -1,0 +1,110 @@
+{
+  "label": "fast_quant_s40_p5_rest",
+  "model_path": "tinker://ec7c3806-ca4a-599b-a9be-af9017e01e10:train:0/sampler_weights/phase5_fast_quant_closure_s60_best_s40",
+  "benchmarks": {
+    "pi_terminal": {
+      "benchmark": "pi_terminal",
+      "n": 48,
+      "effort": 0.2,
+      "max_turns": 14,
+      "mean_acc": 0.875,
+      "mean_reward": 0.87,
+      "avg_tokens": 1600.8,
+      "avg_turns": 6.5,
+      "truncated_rate": 0.1042,
+      "elapsed_s": 206.8,
+      "breakdown": {
+        "bugfix_and_tests": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 0.96,
+          "avg_tokens": 3383.0
+        },
+        "cli_debug": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1297.2
+        },
+        "config_build_repair": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1011.0
+        },
+        "git_rescue": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 767.2
+        },
+        "log_pipeline": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1525.8
+        },
+        "real_swe": {
+          "n": 24,
+          "mean_acc": 0.75,
+          "mean_reward": 0.7467,
+          "avg_tokens": 1617.6
+        },
+        "symbol_refactor": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1519.2
+        }
+      },
+      "tool_valid_rate": 0.9916
+    },
+    "research_data": {
+      "benchmark": "research_data",
+      "n": 48,
+      "effort": 0.2,
+      "max_turns": 10,
+      "mean_acc": 0.8333,
+      "mean_reward": 0.8333,
+      "avg_tokens": 1690.2,
+      "avg_turns": 4.92,
+      "truncated_rate": 0.0,
+      "elapsed_s": 137.6,
+      "breakdown": {
+        "etl_pipeline": {
+          "n": 10,
+          "mean_acc": 0.2,
+          "mean_reward": 0.2,
+          "avg_tokens": 3520.9
+        },
+        "research_synthesis": {
+          "n": 9,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 993.3
+        },
+        "sql_analytics": {
+          "n": 10,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1693.3
+        },
+        "stats_modeling": {
+          "n": 10,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 810.6
+        },
+        "viz_codegen": {
+          "n": 9,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1327.1
+        }
+      },
+      "tool_valid_rate": 1.0
+    }
+  },
+  "phase5_macro_avg": 0.8541,
+  "total_elapsed_s": 348.3
+}

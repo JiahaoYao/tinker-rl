@@ -72,15 +72,23 @@ tinker-math-rl/
 │   ├── phase4_v4a_long_horizon_rl.yaml   # Phase 4 Champion config (16K/32K unified RL)
 │   ├── phase4_v4b_kl_sft.yaml            # Track V4-B Stage 1 KL-SFT config
 │   ├── phase4_v4b_long_horizon_rl.yaml   # Track V4-B Stage 2 RL config
-│   └── strata/                           # Archived Strata JSON configs (v3 & v4)
+│   ├── phase5_v5_apex_agent.yaml         # Phase 5 Track 1 Generalist + Long-Ctx + Expanded SWE + BCB
+│   ├── phase5_pi_terminal_agent.yaml     # Phase 5 Track 2 Exact `@earendil-works/pi-coding-agent` RL
+│   ├── phase5_research_data_agent.yaml   # Phase 5 Track 3 Multi-Turn Data Science & Citation RL
+│   ├── phase5_fast_quant_closure.yaml    # Phase 5 Track 4A 100% effort=0.0 step-by-step closure RL
+│   └── strata/                           # Archived & Phase 5 Strata JSON configs (v3, v4, v5)
 ├── src/
-│   ├── async_trainer.py             # Async Producer/Consumer RL engine (StableReinforce, PPO, GSPO, RSC)
+│   ├── async_trainer.py             # Async Producer/Consumer RL engine (StableReinforce, effort-conditional length_bonus)
 │   ├── sft_trainer.py               # KL-anchored SFT trainer (`kl_anchor_beta`, `--resume-from`)
 │   ├── sft_data.py                  # OpenAI messages / tool-call -> Inkling2 SFT datum builder
 │   ├── env.py                       # Single/multi-turn `run_episode` with exact StableReinforce spans
-│   ├── unified_env.py               # 6-domain router (`real_swe`, `swe_agent`, `code_agentic`, `code_single`, `math`, `ifeval`)
-│   ├── real_swe_env.py              # Real GitHub OSS repo SWE env (14t, anti-cheat `.git` strip, bwrap verify)
-│   ├── build_real_swe.py            # 3-stage bwrap-verified builder from `SWE-bench/SWE-smith-py`
+│   ├── unified_env.py               # 11-domain router (`real_swe`, `swe_agent`, `code_agentic`, `bcb_agentic`, `code_single`, `math`, `ifeval`, `long_context`, `pi_terminal`, `research_data`, `fast_quant`)
+│   ├── real_swe_env.py              # Real GitHub OSS repo SWE env (14–16t, anti-cheat `.git` strip, bwrap verify)
+│   ├── build_real_swe.py & build_real_swe_v5.py # bwrap-verified builders from `SWE-bench/SWE-smith-py` (16 repos, 620 train + 74 test)
+│   ├── long_context_env.py          # 11K–34K Long-Context RL env (4 families: repo_xref, log_agg, policy_override, doc_extract)
+│   ├── pi_terminal_env.py           # Exact `@earendil-works/pi-coding-agent` CLI schema RL env (6 archetypes + Real OSS SWE)
+│   ├── research_data_env.py         # Multi-turn Data Analysis & Research env (DuckDB/SQLite/pandas/scipy/matplotlib + citations)
+│   ├── fast_quant_env.py            # 100% effort=0.0 step-by-step arith + strict IFEval + code_fast closure env
 │   ├── swe_env.py & swe_hard_factory.py  # Synthetic multi-file Hard SWE env & 14-repo factory
 │   ├── coding_env.py                # Single-turn & 4–6 turn `NativeToolCodingEnv` (LC, CF, BCB, HE+)
 │   ├── agentic_tools.py             # Shared `WorkspaceSandbox` (`bwrap`), 6 SWE tools, Inkling tool parser
@@ -88,41 +96,43 @@ tinker-math-rl/
 │   ├── mine_phase4_hard.py          # Cross-contender verified trajectory miner (`run_recorded_episode`)
 │   ├── eval_phase3.py               # 19-benchmark 6-axis cloud evaluator (`--axes real_swe swe ...`)
 │   ├── eval_phase4_ceiling.py       # 16K/32K `effort=0.7` + `maj@4` high-effort cloud evaluator
+│   ├── eval_phase5.py               # 5-suite Phase 5 cloud evaluator (`long_context`, `real_swe_v5_hard`, `pi_terminal`, `research_data`, `fast_quant`)
 │   ├── eval_math.py                 # Standalone math & `maj@k` evaluator (AIME24/25/26, Olympiad, etc.)
-│   ├── export_strata_sq10.py        # Native .strata v1.1 SQ-10 / SQ-9-Fast / SQ-8-Turbo packer (Stock-GPTQ-anchored LoRA!)
+│   ├── export_strata_sq10.py        # Native .strata v1.1 `SQ-11-HQ` / `SQ-10` / `SQ-9-Fast` packer + `--lora-soup` (linear/TIES)
 │   ├── export_strata_gguf.py        # Streaming Tinker PEFT LoRA -> BF16 -> imatrix -> IQ3_XXS / LOOP_CORE_UD
 │   ├── verify_strata_export.py      # Live Strata smoke verifier (`/health`, DSpark, efforts, tools)
-│   ├── bench_local_strata.py        # 7-suite live RTX 2080 benchmark (incl. `swe_hard_local` & `real_swe_local`)
+│   ├── bench_local_strata.py        # 11-suite live RTX 2080 benchmark (incl. Phase 5 local suites)
 │   ├── probe_strata_speed.py        # Direct `strata-inkling --bench` KV/VRAM/exact/thread sweeper
-│   ├── build_phase4_report.py       # Generates `results/phase4_report.{md,html}` & `PR_PHASE4_DESCRIPTION.md`
+│   ├── build_phase4_report.py & build_phase5_report.py # Generates `results/phase{4,5}_report.md` & `PR_PHASE{4,5}_DESCRIPTION.md`
 │   └── build_html_report.py         # Generates `results/dashboard.html` from all run logs
 └── tests/
     ├── test_framework.py            # Core RL, losses, math grader, sandbox tests
     ├── test_phase3.py               # Native tool dialect, Hard SWE, IFEval, unified env tests
-    └── test_phase4.py               # RealRepoSWEEnv anti-cheat/tampering, 0% overlap, CLI flags tests
+    ├── test_phase4.py               # RealRepoSWEEnv anti-cheat/tampering, 0% overlap, CLI flags tests
+    └── test_phase5.py               # Phase 5 envs, effort-conditional length_bonus, SQ-11-HQ & LoRA soup tests
 ```
 
 ---
 
 ## 4. Golden Commands (Copy-Paste Workflows)
 
-### A. Unit Tests (Must be 100% Pass Before/After Changes)
+### A. Unit Tests (Must be 100% Pass Before/After Changes — `42/42`)
 ```bash
 cd /home/jimmy/Documents/Github/tinker-math-rl
-/home/jimmy/anaconda3/envs/dl/bin/pytest -q tests/test_framework.py tests/test_phase3.py tests/test_phase4.py
+/home/jimmy/anaconda3/envs/dl/bin/pytest -q tests/test_framework.py tests/test_phase3.py tests/test_phase4.py tests/test_phase5.py
 ```
 
-### B. Launch Long-Horizon Unified RL (Resuming from Champion State)
+### B. Launch Long-Horizon Unified RL (Resuming from `v5-Apex` Champion State)
 ```bash
 set -a && source /home/jimmy/.secrets && set +a
 cd /home/jimmy/Documents/Github/tinker-math-rl
 /home/jimmy/anaconda3/envs/dl/bin/python src/async_trainer.py \
-  --config configs/phase4_v4a_long_horizon_rl.yaml \
-  --resume-from tinker://7b03f531-fd47-570d-9e6e-16890e752984:train:0/weights/phase4_v4a_long_horizon_rl_s100_best_s100_state
+  --config configs/phase5_v5_apex_agent.yaml \
+  --resume-from tinker://12c9add4-38a8-5fda-82e6-0f144e7f46a4:train:0/weights/phase5_v5_apex_agent_s100_final
 ```
-> Note: Always pass a `weights/..._state` URI to `--resume-from` (never `sampler_weights/...`), and leave `--resume-optimizer` unset when starting a new phase/LR schedule.
+> Note: Always pass a `weights/...` state URI to `--resume-from` (never `sampler_weights/...`), and leave `--resume-optimizer` unset when starting a new phase/LR schedule.
 
-### C. Full Cloud Evaluation Suite (All 26 Benchmarks + 3-Year AIME `maj@4`)
+### C. Full Cloud Evaluation Suite (All 31 Benchmarks + 3-Year AIME `maj@4`)
 ```bash
 set -a && source /home/jimmy/.secrets && set +a
 cd /home/jimmy/Documents/Github/tinker-math-rl
@@ -142,7 +152,13 @@ SAMPLER="<tinker://.../sampler_weights/...>"
   --effort 0.7 --max-tokens 16384 --maj-k 4 \
   --out-json results/my_eval_16k_eff07.json
 
-# 3. 3-Year AIME maj@4 (eff=0.2, 8K, k=4, temp=0.6)
+# 3. Phase 5 5-suite specialist & long-context suite
+/home/jimmy/anaconda3/envs/dl/bin/python src/eval_phase5.py \
+  --label my_eval_p5 --model-path "$SAMPLER" \
+  --suites long_context real_swe_v5_hard pi_terminal research_data fast_quant \
+  --concurrency 8 --out-json results/my_eval_p5.json
+
+# 4. 3-Year AIME maj@4 (eff=0.2, 8K, k=4, temp=0.6)
 /home/jimmy/anaconda3/envs/dl/bin/python src/eval_math.py \
   --model-path "$SAMPLER" --benchmarks aime24 aime25 aime26 \
   --num-samples 4 --temperature 0.6 --effort 0.2 --max-tokens 8192 \
@@ -158,12 +174,15 @@ cd /home/jimmy/Documents/Github/tinker-math-rl
 tinker checkpoint download --output artifacts/phase5_champion_lora \
   "tinker://<run_id>:train:0/weights/<best_state_name>"
 
-# 2. Pack directly into Native .strata v1.1 SQ-10 (~67s on RTX 2080 CUDA! 10.47 GB, 3.90s TTFT, 23–33 tok/s)
+# 2. Pack directly into Native .strata v1.1 SQ-11-HQ (or SQ-10 / SQ-9-Fast) with optional FP32 --lora-soup (~67s on RTX 2080 CUDA!)
 #    Preserves 100% of Stock SQ-10 Hessian-GPTQ base codes + embedded DSpark drafter + exact 1.00x unbiased LoRA merge!
+#    SQ-11-HQ (11.66 GB, 3,057 homogeneous S3_K+S3_K + 15 SF4) cuts down_proj wMSE 4.68x vs SQ-10!
 /home/jimmy/anaconda3/envs/dl/bin/python src/export_strata_sq10.py \
-  --lora-dir "artifacts/phase5_champion_lora/<downloaded_subdir>" \
-  --preset sq10 --build-name SQ-10 \
-  --out-strata artifacts/phase5_strata/Inkling-2-Mini-v5-SQ-10.strata \
+  --lora-soup "artifacts/phase5_loras/v5_apex_s100/<subdir>:0.55,artifacts/phase5_loras/fast_quant_s40/<subdir>:0.45" \
+  --soup-mode linear \
+  --imatrix artifacts/phase4_gguf/Inkling-2-Mini-v4-Frontier.imatrix \
+  --preset sq11_hq --build-name SQ-11-HQ \
+  --out-strata artifacts/phase5_strata/Inkling-2-Mini-v5-Apex-Soup-SQ-11-HQ.strata \
   --device cuda
 
 # 2b. (Optional Max tok/s Turbo preset: SQ-9-Fast, 8.95 GB, 1,789 VRAM experts, 28.1–42.7 tok/s)
@@ -201,7 +220,7 @@ nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu --format=cs
 ### E. Regenerate Reports & Static Dashboard
 ```bash
 cd /home/jimmy/Documents/Github/tinker-math-rl
-/home/jimmy/anaconda3/envs/dl/bin/python src/build_phase4_report.py
+/home/jimmy/anaconda3/envs/dl/bin/python src/build_phase5_report.py
 /home/jimmy/anaconda3/envs/dl/bin/python src/build_html_report.py
 ```
 
@@ -229,6 +248,6 @@ cd /home/jimmy/Documents/Github/tinker-math-rl
        - **`inkling-2-mini-v4` (`SQ-10`, `10.47 GB`, `972` VRAM experts, `32K` VRAM KV):** **`33.7 tok/s`** (`t=0.0`) / **`21.1 tok/s`** (`t=0.6`), **`0.21s`** warm follow-up TTFT, `14/14` `quick14` (`61s`), `62.5%` Live Real-OSS SWE.
      - Note: invoking `server.py` directly in systemd units (`strata-inkling.service`, `strata-inkling-fast.service`) must **not** pass `--quiet` (`--quiet` is a `strata serve` wrapper flag, not a `server.py` arg).
    - Beware synthetic `strata-inkling --bench` alone: greedy token loops inflate synthetic `tok/s` and omit real DFlash2 acceptance; always verify speed on real code/explanation/story prompts (`nonstream_bench.py`) and live HTTP (`src/bench_local_strata.py`).
-7. **Protecting Fast Mode (`effort=0.0`) & Local 3-Bit Arithmetic:**
-   - Keep `effort=0.0` sampling probability `>= 0.15–0.22` and `ifeval` weight `>= 0.13–0.15` in unified RL mixes to prevent IFEval drift.
-   - Global `length_bonus=0.05` dramatically cuts 16K `effort=0.7` truncation (`74% → 42%`), but makes `effort=0.0` GSM8K answers ultra-short (`53` tok) under local 3-bit quantization. In future phases, apply `length_bonus` **conditionally only when `effort > 0.0`**!
+7. **Protecting Fast Mode (`effort=0.0`) & Local 3-Bit Arithmetic (SOLVED in Phase 5!):**
+   - Keep `effort=0.0` sampling probability `>= 0.15–0.22` and `ifeval` weight `>= 0.12–0.15` in unified RL mixes to prevent IFEval drift.
+   - Always pass `--length-bonus-min-effort 0.01` (`length_bonus_min_effort: 0.01` in YAML) so `length_bonus` applies **only when `effort > 0.0`** — cutting 16K `effort=0.7` truncation while preserving multi-step `effort=0.0` arithmetic. Track 4A (`v5-FastQuant s40`) proved that 50/50 `"Solve concisely..."` step-by-step arithmetic RL boosts explicit `>=2`-equation density from `50% → 75%` (`+25pp`) at *fewer* tokens (`182.4` vs `196.1`) and `100.0%` GSM8K Fast!

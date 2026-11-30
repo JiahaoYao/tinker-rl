@@ -1,0 +1,50 @@
+# Phase 5 Track 2: Bespoke Local Pi CLI / Terminal Coding Agent
+# Trains directly on exact @earendil-works/pi-coding-agent tools: read, bash, edit(edits:[{oldText,newText}]), write, grep, find, ls
+# Resumes from Phase 4 Champion (phase4_v4a_long_horizon_rl_s100_best_s100_state)
+run_name: phase5_pi_terminal_agent_s80
+base_model: "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+algo: stable_reinforce
+env: pi_terminal
+max_turns: 14
+real_swe_max_turns: 14
+max_total_tokens: 32768
+length_bonus: 0.04
+length_bonus_min_effort: 0.01
+
+pi_terminal_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/pi_agent/train_pi_terminal.jsonl
+pi_terminal_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/pi_agent/test_pi_terminal.jsonl
+ifeval_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/test_ifeval.jsonl
+
+effort: 0.2
+effort_probs:
+  "0.0": 0.25
+  "0.2": 0.55
+  "0.7": 0.20
+
+online_curriculum: true
+retire_easy_after: 1
+retire_hard_after: 2
+
+eval_benchmarks: [pi_terminal, ifeval]
+eval_limit: 24
+eval_max_tokens: 4096
+eval_every: 20
+keep_last_n_best: 1
+
+steps: 80
+groups_per_step: 8
+group_size: 6
+max_tokens: 4096
+temperature: 1.0
+optimizer: adam
+lr: 2.0e-5
+lr_schedule: cosine
+warmup_steps: 5
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+rank: 32
+num_workers: 12
+sync_every: 1
+max_staleness: 3
+seed: 52
+wandb_project: tinker-math-rl

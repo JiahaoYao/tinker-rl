@@ -1,0 +1,80 @@
+# Phase 5 Track 1: v5-Apex-Agent (Generalist Frontier + 32K-48K Long-Context + Expanded OSS SWE + Fast-Mode Protection)
+# Resumes from Phase 4 Champion (phase4_v4a_long_horizon_rl_s100_best_s100_state)
+run_name: phase5_v5_apex_agent_s100
+base_model: "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+algo: stable_reinforce
+env: unified
+max_turns: 8
+code_agentic_max_turns: 6
+real_swe_max_turns: 16
+max_total_tokens: 49152
+# Effort-conditional length bonus: active ONLY when effort >= 0.01 (never compresses effort=0.0!)
+length_bonus: 0.05
+length_bonus_min_effort: 0.01
+
+# 8-Domain Unified Training Pool
+train_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/train
+train_datasets: [deepscaler, aime]
+min_difficulty: 6.0
+code_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/code/train
+code_single_datasets: [leetcode, codeforces]
+code_agentic_datasets: [codeforces, leetcode]
+bcb_agentic_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/code/train_bigcodebench.jsonl
+swe_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/swe/train_swe_hard.jsonl
+real_swe_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/swe/train_real_swe_v5.jsonl
+ifeval_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/train_ifeval.jsonl
+long_context_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/long_context/train_long_context.jsonl
+fast_quant_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/fast_quant/train_fast_quant.jsonl
+
+domain_weights:
+  real_swe: 0.20
+  long_context: 0.14
+  bcb_agentic: 0.10
+  code_agentic: 0.12
+  code_single: 0.08
+  math: 0.16
+  fast_quant: 0.08
+  ifeval: 0.07
+  swe_agent: 0.05
+
+effort: 0.2
+effort_probs:
+  "0.0": 0.20
+  "0.2": 0.45
+  "0.7": 0.35
+
+online_curriculum: true
+retire_easy_after: 1
+retire_hard_after: 2
+
+# Periodic Held-Out Eval (zero overlap with train)
+eval_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/test
+code_eval_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/code/test
+swe_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/swe/test_swe_hard.jsonl
+real_swe_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/swe/test_real_swe.jsonl
+ifeval_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/test_ifeval.jsonl
+long_context_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/long_context/test_long_context.jsonl
+fast_quant_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/fast_quant/test_fast_quant.jsonl
+eval_benchmarks: [real_swe, long_context, bigcodebench_hard_native, leetcode, aime25, olympiad_bench, fast_quant, ifeval]
+eval_limit: 20
+eval_max_tokens: 16384
+eval_every: 25
+keep_last_n_best: 1
+
+steps: 100
+groups_per_step: 8
+group_size: 6
+max_tokens: 16384
+temperature: 1.0
+optimizer: adam
+lr: 1.5e-5
+lr_schedule: cosine
+warmup_steps: 5
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+rank: 32
+num_workers: 12
+sync_every: 1
+max_staleness: 3
+seed: 51
+wandb_project: tinker-math-rl

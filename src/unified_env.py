@@ -16,12 +16,28 @@ from typing import Any
 from coding_env import CodingSingleTurnEnv, NativeToolCodingEnv, load_code_tasks
 from curriculum import load_math_tasks
 from env import MathSingleTurnEnv
+from fast_quant_env import FastQuantEnv, load_fast_quant_tasks
 from ifeval_env import IFEvalEnv, load_ifeval_tasks
+from long_context_env import LongContextEnv, load_long_context_tasks
+from pi_terminal_env import PiTerminalEnv, load_pi_terminal_tasks
 from real_swe_env import RealRepoSWEEnv, load_real_swe_tasks
+from research_data_env import ResearchDataEnv, load_research_data_tasks
 from sandbox import PythonSandbox
 from swe_env import MultiFileSWEEnv, load_swe_tasks
 
-CANONICAL_DOMAINS = ("math", "code_single", "code_agentic", "swe_agent", "real_swe", "ifeval")
+CANONICAL_DOMAINS = (
+    "math",
+    "code_single",
+    "code_agentic",
+    "bcb_agentic",
+    "swe_agent",
+    "real_swe",
+    "ifeval",
+    "long_context",
+    "fast_quant",
+    "pi_terminal",
+    "research_data",
+)
 
 _DOMAIN_ALIASES = {
     "math": "math",
@@ -30,11 +46,17 @@ _DOMAIN_ALIASES = {
     "code_agentic": "code_agentic",
     "native_coding": "code_agentic",
     "agentic_coding": "code_agentic",
+    "bcb_agentic": "bcb_agentic",
+    "bigcodebench_agentic": "bcb_agentic",
     "swe_agent": "swe_agent",
     "swe": "swe_agent",
     "real_swe": "real_swe",
     "real_repo_swe": "real_swe",
     "ifeval": "ifeval",
+    "long_context": "long_context",
+    "fast_quant": "fast_quant",
+    "pi_terminal": "pi_terminal",
+    "research_data": "research_data",
 }
 
 
@@ -78,12 +100,19 @@ class UnifiedMultiDomainEnv:
         math_env: MathSingleTurnEnv | None = None,
         code_single_env: CodingSingleTurnEnv | None = None,
         code_agentic_env: NativeToolCodingEnv | None = None,
+        bcb_agentic_env: NativeToolCodingEnv | None = None,
         swe_env: MultiFileSWEEnv | None = None,
         real_swe_env: RealRepoSWEEnv | None = None,
         ifeval_env: IFEvalEnv | None = None,
+        long_context_env: LongContextEnv | None = None,
+        fast_quant_env: FastQuantEnv | None = None,
+        pi_terminal_env: PiTerminalEnv | None = None,
+        research_data_env: ResearchDataEnv | None = None,
         code_agentic_max_turns: int = 6,
         swe_max_turns: int = 8,
-        real_swe_max_turns: int = 14,
+        real_swe_max_turns: int = 16,
+        pi_max_turns: int = 14,
+        research_max_turns: int = 10,
         sandbox_timeout_s: float = 10.0,
         sandbox_max_memory_mb: int = 2048,
         max_concurrent: int = 12,
@@ -93,15 +122,16 @@ class UnifiedMultiDomainEnv:
             max_memory_mb=sandbox_max_memory_mb,
             max_concurrent=max_concurrent,
         )
+        shared_native_code = code_agentic_env or NativeToolCodingEnv(
+            sandbox=shared_sandbox,
+            max_turns=code_agentic_max_turns,
+            max_concurrent=max_concurrent,
+        )
         self.envs: dict[str, Any] = {
             "math": math_env or MathSingleTurnEnv(),
             "code_single": code_single_env or CodingSingleTurnEnv(sandbox=shared_sandbox),
-            "code_agentic": code_agentic_env
-            or NativeToolCodingEnv(
-                sandbox=shared_sandbox,
-                max_turns=code_agentic_max_turns,
-                max_concurrent=max_concurrent,
-            ),
+            "code_agentic": shared_native_code,
+            "bcb_agentic": bcb_agentic_env or shared_native_code,
             "swe_agent": swe_env
             or MultiFileSWEEnv(
                 max_turns=swe_max_turns,
@@ -113,6 +143,18 @@ class UnifiedMultiDomainEnv:
                 max_concurrent=max_concurrent,
             ),
             "ifeval": ifeval_env or IFEvalEnv(),
+            "long_context": long_context_env or LongContextEnv(),
+            "fast_quant": fast_quant_env or FastQuantEnv(sandbox=shared_sandbox),
+            "pi_terminal": pi_terminal_env
+            or PiTerminalEnv(
+                real_swe_max_turns=pi_max_turns,
+                max_concurrent=max_concurrent,
+            ),
+            "research_data": research_data_env
+            or ResearchDataEnv(
+                max_turns=research_max_turns,
+                max_concurrent=max_concurrent,
+            ),
         }
         self._episode_domains: dict[str, str] = {}
         self._metrics: dict[str, DomainMetrics] = {d: DomainMetrics() for d in CANONICAL_DOMAINS}
@@ -211,9 +253,14 @@ def load_unified_tasks(
     code_dir: Path | None = None,
     code_single_datasets: list[str] | None = None,
     code_agentic_datasets: list[str] | None = None,
+    bcb_agentic_path: Path | None = None,
     swe_path: Path | None = None,
     real_swe_path: Path | None = None,
     ifeval_path: Path | None = None,
+    long_context_path: Path | None = None,
+    fast_quant_path: Path | None = None,
+    pi_terminal_path: Path | None = None,
+    research_data_path: Path | None = None,
 ) -> list[dict[str, Any]]:
     """Load and tag tasks across all unified domains into one flat task list."""
     tasks: list[dict[str, Any]] = []
@@ -230,6 +277,10 @@ def load_unified_tasks(
         for t in load_code_tasks(code_dir, code_agentic_datasets):
             tasks.append({**t, "domain": "code_agentic", "task_id": f"ca_{t['task_id']}"})
 
+    if bcb_agentic_path and bcb_agentic_path.exists():
+        for t in load_code_tasks(bcb_agentic_path.parent, [str(bcb_agentic_path)]):
+            tasks.append({**t, "domain": "bcb_agentic", "task_id": f"bcb_{t['task_id']}"})
+
     if swe_path and swe_path.exists():
         for t in load_swe_tasks(swe_path):
             tasks.append({**t, "domain": "swe_agent"})
@@ -241,5 +292,21 @@ def load_unified_tasks(
     if ifeval_path and ifeval_path.exists():
         for t in load_ifeval_tasks(ifeval_path):
             tasks.append({**t, "domain": "ifeval"})
+
+    if long_context_path and long_context_path.exists():
+        for t in load_long_context_tasks(long_context_path):
+            tasks.append({**t, "domain": "long_context"})
+
+    if fast_quant_path and fast_quant_path.exists():
+        for t in load_fast_quant_tasks(fast_quant_path):
+            tasks.append({**t, "domain": "fast_quant"})
+
+    if pi_terminal_path and pi_terminal_path.exists():
+        for t in load_pi_terminal_tasks(pi_terminal_path):
+            tasks.append({**t, "domain": "pi_terminal"})
+
+    if research_data_path and research_data_path.exists():
+        for t in load_research_data_tasks(research_data_path):
+            tasks.append({**t, "domain": "research_data"})
 
     return tasks

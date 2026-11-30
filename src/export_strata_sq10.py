@@ -82,6 +82,30 @@ def _compress_zstd(data: bytes) -> bytes:
         return zstandard.ZstdCompressor(level=3).compress(data)
 
 
+def _ties_merge(deltas: list[torch.Tensor], weights: list[float], trim_quantile: float = 0.0) -> torch.Tensor:
+    """TIES sign-elected weighted merge of FP32 LoRA deltas (avoids destructive sign interference)."""
+    if len(deltas) == 1:
+        return deltas[0] * weights[0]
+    w_sum = torch.zeros_like(deltas[0])
+    proc: list[torch.Tensor] = []
+    for d, w in zip(deltas, weights):
+        if trim_quantile > 0.0:
+            thr = torch.quantile(d.abs().flatten(), trim_quantile)
+            d = torch.where(d.abs() >= thr, d, torch.zeros_like(d))
+        proc.append(d)
+        w_sum.add_(d, alpha=w)
+    elected_sign = torch.sign(w_sum)
+    num = torch.zeros_like(deltas[0])
+    den = torch.zeros_like(deltas[0])
+    for d, w in zip(proc, weights):
+        agree = (torch.sign(d) == elected_sign) & (d != 0)
+        num = torch.where(agree, num + d * w, num)
+        den = torch.where(agree, den + abs(w), den)
+    # Normalize by total agreeing weight where >0, scaled by sum(abs(weights)) so magnitude matches linear soup
+    total_w = sum(abs(w) for w in weights)
+    return torch.where(den > 0, num * (total_w / den.clamp(min=1e-12)), torch.zeros_like(num))
+
+
 class LoRALoader:
     """Loads Tinker Inkling-2-Mini PEFT LoRA weights once into CPU RAM and tracks 100% coverage."""
 
@@ -99,11 +123,20 @@ class LoRALoader:
                 if k.endswith(".lora_A.weight"):
                     self.prefixes.add(k[: -len(".lora_A.weight")])
         self.applied: set[str] = set()
-        LOGGER.info("Loaded PEFT LoRA: r=%d alpha=%.1f scale=%.4f pairs=%d", self.r, self.alpha, self.scale, len(self.prefixes))
+        LOGGER.info("Loaded PEFT LoRA: r=%d alpha=%.1f scale=%.4f pairs=%d (%s)", self.r, self.alpha, self.scale, len(self.prefixes), self.lora_dir.name)
 
     def _get_ab(self, prefix: str) -> tuple[torch.Tensor, torch.Tensor]:
         self.applied.add(prefix)
         return self.tensors[f"{prefix}.lora_A.weight"], self.tensors[f"{prefix}.lora_B.weight"]
+
+    def has_trunk(self, strata_name: str) -> bool:
+        if strata_name == "model.llm.unembed.weight":
+            prefix = "language_model.lm_head"
+        elif strata_name.startswith("model.llm.layers.") and strata_name.endswith(".weight"):
+            prefix = "language_model." + strata_name[len("model.llm.") : -len(".weight")]
+        else:
+            return False
+        return prefix in self.prefixes
 
     def trunk_delta(self, strata_name: str, device: torch.device) -> torch.Tensor | None:
         if strata_name == "model.llm.unembed.weight":
@@ -117,6 +150,13 @@ class LoRALoader:
         A, B = self._get_ab(prefix)
         return (B.to(device) @ A.to(device)).mul_(self.scale)
 
+    def lm_head_chunk_delta(self, r0: int, r1: int, device: torch.device) -> torch.Tensor | None:
+        prefix = "language_model.lm_head"
+        if prefix not in self.prefixes:
+            return None
+        A, B = self._get_ab(prefix)
+        return (B[r0:r1].to(device=device, dtype=torch.float32) @ A.to(device=device, dtype=torch.float32)).mul_(self.scale)
+
     def expert_ab(self, layer_idx: int, kind: str, device: torch.device) -> tuple[torch.Tensor, torch.Tensor] | None:
         prefix = f"language_model.layers.{layer_idx}.mlp.experts.{kind}"
         if prefix not in self.prefixes:
@@ -124,11 +164,142 @@ class LoRALoader:
         A, B = self._get_ab(prefix)
         return A.to(device), B.to(device)
 
+    def expert_layer_handle(self, layer_idx: int, device: torch.device) -> Any:
+        return (
+            self.expert_ab(layer_idx, "w1", device),
+            self.expert_ab(layer_idx, "w3", device),
+            self.expert_ab(layer_idx, "w2", device),
+        )
+
+    def expert_deltas(self, handle: Any, eid: int, device: torch.device) -> tuple[torch.Tensor | None, torch.Tensor | None]:
+        ab_w1, ab_w3, ab_w2 = handle
+        dw13: torch.Tensor | None = None
+        if ab_w1 is not None or ab_w3 is not None:
+            dw13 = torch.zeros((2304, 2304), dtype=torch.float32, device=device)
+            if ab_w1 is not None:
+                A1, B1 = ab_w1
+                a_m = A1[0] if A1.shape[0] == 1 else A1[eid]
+                b_m = B1[0] if B1.shape[0] == 1 else B1[eid]
+                torch.mm(b_m, a_m, out=dw13[0::2])
+            if ab_w3 is not None:
+                A3, B3 = ab_w3
+                a_m = A3[0] if A3.shape[0] == 1 else A3[eid]
+                b_m = B3[0] if B3.shape[0] == 1 else B3[eid]
+                torch.mm(b_m, a_m, out=dw13[1::2])
+            dw13.mul_(self.scale)
+        dw2: torch.Tensor | None = None
+        if ab_w2 is not None:
+            A2, B2 = ab_w2
+            a_m = A2[0] if A2.shape[0] == 1 else A2[eid]
+            b_m = B2[0] if B2.shape[0] == 1 else B2[eid]
+            dw2 = torch.mm(b_m, a_m).mul_(self.scale)
+        return dw13, dw2
+
     def verify_all_applied(self) -> None:
         missing = sorted(self.prefixes - self.applied)
         if missing:
             raise RuntimeError(f"Incomplete LoRA merge! {len(missing)}/{len(self.prefixes)} missing: {missing[:10]}")
         LOGGER.info("Verified 100%% of LoRA A/B pairs applied (%d/%d).", len(self.applied), len(self.prefixes))
+
+
+class MultiLoRALoader:
+    """Exact full-rank FP32 weighted soup (`linear` or `ties`) over 1..K Tinker PEFT LoRA adapters."""
+
+    def __init__(
+        self,
+        specs: list[tuple[Path, float]],
+        *,
+        method: str = "linear",
+        ties_trim: float = 0.0,
+    ) -> None:
+        if not specs:
+            raise ValueError("MultiLoRALoader requires at least one (lora_dir, weight) spec")
+        if method not in ("linear", "ties"):
+            raise ValueError(f"Unsupported soup method: {method!r}")
+        self.method = method
+        self.ties_trim = float(ties_trim)
+        self.loaders = [LoRALoader(p) for p, _w in specs]
+        self.weights = [float(w) for _p, w in specs]
+        LOGGER.info(
+            "Initialized MultiLoRALoader (%s, trim=%.2f): %s",
+            method,
+            self.ties_trim,
+            ", ".join(f"{l.lora_dir.name}:{w:.3f}" for l, w in zip(self.loaders, self.weights)),
+        )
+
+    def _combine(self, deltas: list[torch.Tensor], weights: list[float]) -> torch.Tensor:
+        if self.method == "ties":
+            return _ties_merge(deltas, weights, trim_quantile=self.ties_trim)
+        out = torch.zeros_like(deltas[0])
+        for d, w in zip(deltas, weights):
+            out.add_(d, alpha=w)
+        return out
+
+    def has_trunk(self, strata_name: str) -> bool:
+        return any(l.has_trunk(strata_name) for l in self.loaders)
+
+    def trunk_delta(self, strata_name: str, device: torch.device) -> torch.Tensor | None:
+        ds: list[torch.Tensor] = []
+        ws: list[float] = []
+        for l, w in zip(self.loaders, self.weights):
+            d = l.trunk_delta(strata_name, device)
+            if d is not None:
+                ds.append(d)
+                ws.append(w)
+        return self._combine(ds, ws) if ds else None
+
+    def lm_head_chunk_delta(self, r0: int, r1: int, device: torch.device) -> torch.Tensor | None:
+        ds: list[torch.Tensor] = []
+        ws: list[float] = []
+        for l, w in zip(self.loaders, self.weights):
+            d = l.lm_head_chunk_delta(r0, r1, device)
+            if d is not None:
+                ds.append(d)
+                ws.append(w)
+        return self._combine(ds, ws) if ds else None
+
+    def expert_layer_handle(self, layer_idx: int, device: torch.device) -> list[Any]:
+        return [l.expert_layer_handle(layer_idx, device) for l in self.loaders]
+
+    def expert_deltas(self, handle: list[Any], eid: int, device: torch.device) -> tuple[torch.Tensor | None, torch.Tensor | None]:
+        d13s: list[torch.Tensor] = []
+        w13s: list[float] = []
+        d2s: list[torch.Tensor] = []
+        w2s: list[float] = []
+        for l, h, w in zip(self.loaders, handle, self.weights):
+            d13, d2 = l.expert_deltas(h, eid, device)
+            if d13 is not None:
+                d13s.append(d13)
+                w13s.append(w)
+            if d2 is not None:
+                d2s.append(d2)
+                w2s.append(w)
+        return (
+            self._combine(d13s, w13s) if d13s else None,
+            self._combine(d2s, w2s) if d2s else None,
+        )
+
+    def verify_all_applied(self) -> None:
+        for l in self.loaders:
+            l.verify_all_applied()
+
+
+def parse_lora_soup_spec(raw: str) -> list[tuple[Path, float]]:
+    """Parse `--lora-soup` string of the form `/path/to/loraA:0.75,/path/to/loraB:0.25`."""
+    specs: list[tuple[Path, float]] = []
+    for item in raw.split(","):
+        s = item.strip()
+        if not s:
+            continue
+        # Split on the LAST ':' because Tinker download directory names contain ':train:0_'!
+        idx = s.rfind(":")
+        if idx <= 0:
+            raise ValueError(f"Invalid --lora-soup entry {s!r}; expected 'PATH:WEIGHT'")
+        p_str, w_str = s[:idx].strip(), s[idx + 1 :].strip()
+        specs.append((Path(p_str), float(w_str)))
+    if not specs:
+        raise ValueError("Empty --lora-soup specification")
+    return specs
 
 
 # ---------------------------------------------------------------------------
@@ -486,6 +657,11 @@ def _resolve_preset_codes(
     orig = {ent[1]: (ent[3], ent[4]) for ent in dir_entries}
     if preset == "sq10":
         return orig
+    if preset == "sq11_hq":
+        # Keep all 15 SF4 outlier experts + upgrade ALL remaining 3,057 experts homogeneously to S3_K+S3_K
+        # (~11.65 GB total, 1.0 GB smaller than IQ3_XXS GGUF, 4.6x faster TTFT, single unified tiering pool,
+        # native DFlash2 + 32K VRAM KV compatible, 3.5-6.7x lower quantization MSE than S2_K!).
+        return {idx: ((15, 15) if cg == 15 else (3, 3)) for idx, (cg, _cd) in orig.items()}
     if preset == "sq8_turbo":
         return {idx: ((15, 15) if cg == 15 else (2, 2)) for idx, (cg, _cd) in orig.items()}
     if preset == "sq9_fast":
@@ -506,7 +682,7 @@ def _resolve_preset_codes(
             else:
                 out[idx] = (2, 2)
         return out
-    raise ValueError(f"Unknown preset: {preset!r} (expected sq10, sq9_fast, sq8_turbo)")
+    raise ValueError(f"Unknown preset: {preset!r} (expected sq10, sq11_hq, sq9_fast, sq8_turbo)")
 
 
 def _load_gguf_imatrix(imatrix_path: Path | None) -> dict[str, np.ndarray]:
@@ -536,11 +712,18 @@ def export_sq10_strata(
     build_name: str = "SQ-10",
     preset: str = "sq10",
     imatrix_path: Path | None = None,
+    lora_soup: list[tuple[Path, float]] | None = None,
+    soup_method: str = "linear",
+    ties_trim: float = 0.0,
     device: torch.device,
 ) -> dict[str, Any]:
     t_start = time.time()
     base_sf_path = base_dir / "model-00001-of-00001.safetensors"
-    merger = LoRALoader(lora_dir) if lora_dir is not None else None
+    merger: LoRALoader | MultiLoRALoader | None = None
+    if lora_soup:
+        merger = MultiLoRALoader(lora_soup, method=soup_method, ties_trim=ties_trim)
+    elif lora_dir is not None:
+        merger = LoRALoader(lora_dir)
     imatrix_map = _load_gguf_imatrix(imatrix_path)
 
     with open(template_strata, "rb") as tf:
@@ -591,34 +774,34 @@ def export_sq10_strata(
                 fmt = tmeta["format"]
                 off = int(tmeta["offset"])
                 nbytes = int(tmeta["bytes"])
-                if merger is None:
-                    continue
-                delta = merger.trunk_delta(tname, device)
-                if delta is None:
+                if merger is None or not merger.has_trunk(tname):
                     continue
                 base_w = sf.get_tensor(tname)
                 if fmt == "S6_K":
-                    # Stream unembed [201024, 2304] in 4096-row chunks to keep VRAM < 1.5 GB!
+                    # Stream unembed [201024, 2304] in 4096-row chunks (works for single LoRA AND multi-LoRA soups!)
                     assert tname == "model.llm.unembed.weight"
                     rows = base_w.shape[0]
-                    A_lm, B_lm = merger.tensors["language_model.lm_head.lora_A.weight"].to(device), merger.tensors["language_model.lm_head.lora_B.weight"]
-                    del delta
                     chunks_out = bytearray()
                     step_r = 4096
                     for r0 in range(0, rows, step_r):
                         r1 = min(r0 + step_r, rows)
                         w_ch = base_w[r0:r1].to(device=device, dtype=torch.float32)
-                        b_ch = B_lm[r0:r1].to(device=device, dtype=torch.float32)
-                        w_ch.addmm_(b_ch, A_lm, alpha=merger.scale)
+                        d_ch = merger.lm_head_chunk_delta(r0, r1, device)
+                        if d_ch is not None:
+                            w_ch.add_(d_ch)
                         chunks_out.extend(encode_sk_torch(w_ch, bits=6, mse_clip=False))
                     assert len(chunks_out) == nbytes, f"S6_K len mismatch {len(chunks_out)} != {nbytes}"
                     s1_buf[off : off + nbytes] = chunks_out
                 elif fmt == "Q8_ROW":
+                    delta = merger.trunk_delta(tname, device)
+                    assert delta is not None
                     w_m = base_w.to(device=device, dtype=torch.float32).add_(delta)
                     enc = encode_q8_row_torch(w_m)
                     assert len(enc) == nbytes, f"Q8_ROW len mismatch on {tname}: {len(enc)} != {nbytes}"
                     s1_buf[off : off + nbytes] = enc
                 elif fmt == "BF16":
+                    delta = merger.trunk_delta(tname, device)
+                    assert delta is not None
                     w_m = base_w.to(device=device, dtype=torch.float32).add_(delta)
                     enc = encode_bf16_torch(w_m)
                     assert len(enc) == nbytes, f"BF16 len mismatch on {tname}: {len(enc)} != {nbytes}"
@@ -672,9 +855,7 @@ def export_sq10_strata(
                     w13_a_all = w2_a_all = None
                     w13_d = w2_d = 2688.0
 
-                ab_w1 = merger.expert_ab(il, "w1", device) if merger is not None else None
-                ab_w3 = merger.expert_ab(il, "w3", device) if merger is not None else None
-                ab_w2 = merger.expert_ab(il, "w2", device) if merger is not None else None
+                layer_handle = merger.expert_layer_handle(il, device) if merger is not None else None
 
                 for _layer, idx, eid, tpl_c_gu, tpl_c_dn, tpl_off, tpl_body_len, tpl_dn_off, f0, f1, p0, p1 in entries:
                     c_gu, c_dn = target_codes[idx]
@@ -683,27 +864,12 @@ def export_sq10_strata(
                         assert s4_written == tpl_off, f"Offset drift at L{il} e{eid}: written={s4_written} != template={tpl_off}"
                         assert body_len == tpl_body_len and dn_off == tpl_dn_off
 
-                    # Compute exact FP32 LoRA deltas (w1 -> even rows 0::2, w3 -> odd rows 1::2, w2 -> [2304, 1152])
-                    dw13: torch.Tensor | None = None
-                    if ab_w1 is not None or ab_w3 is not None:
-                        dw13 = torch.zeros((2304, 2304), dtype=torch.float32, device=device)
-                        if ab_w1 is not None:
-                            A1, B1 = ab_w1
-                            a_m = A1[0] if A1.shape[0] == 1 else A1[eid]
-                            b_m = B1[0] if B1.shape[0] == 1 else B1[eid]
-                            torch.mm(b_m, a_m, out=dw13[0::2])
-                        if ab_w3 is not None:
-                            A3, B3 = ab_w3
-                            a_m = A3[0] if A3.shape[0] == 1 else A3[eid]
-                            b_m = B3[0] if B3.shape[0] == 1 else B3[eid]
-                            torch.mm(b_m, a_m, out=dw13[1::2])
-                        dw13.mul_(merger.scale)
-                    dw2: torch.Tensor | None = None
-                    if ab_w2 is not None:
-                        A2, B2 = ab_w2
-                        a_m = A2[0] if A2.shape[0] == 1 else A2[eid]
-                        b_m = B2[0] if B2.shape[0] == 1 else B2[eid]
-                        dw2 = torch.mm(b_m, a_m).mul_(merger.scale)
+                    # Compute exact FP32 LoRA deltas (single LoRA or multi-LoRA linear/TIES soup)
+                    dw13, dw2 = (
+                        merger.expert_deltas(layer_handle, eid, device)
+                        if merger is not None
+                        else (None, None)
+                    )
 
                     if c_gu == 15 and c_dn == 15:
                         if is_mxfp8:
@@ -876,19 +1042,24 @@ def export_sq10_strata(
             "preset": preset,
             "code_counts": code_counts,
             "lora_dir": str(lora_dir) if lora_dir else None,
+            "lora_soup": [(str(p), w) for p, w in lora_soup] if lora_soup else None,
+            "soup_method": soup_method if lora_soup else None,
             "elapsed_s": round(elapsed, 1),
         }
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-    ap = argparse.ArgumentParser(description="Merge Tinker Inkling-2-Mini PEFT LoRA into native .strata v1.1 (SQ-10 / SQ-9-FAST / SQ-8-TURBO)")
+    ap = argparse.ArgumentParser(description="Merge Tinker Inkling-2-Mini PEFT LoRA(s) into native .strata v1.1 (SQ-10 / SQ-11-HQ / SQ-9-FAST / SQ-8-TURBO)")
     ap.add_argument("--template-strata", type=Path, default=DEFAULT_TEMPLATE_STRATA)
     ap.add_argument("--base-dir", type=Path, default=DEFAULT_BASE_DIR)
     ap.add_argument("--lora-dir", type=Path, default=None, help="Downloaded Tinker PEFT LoRA dir (omit for base self-test)")
+    ap.add_argument("--lora-soup", type=str, default=None, help="Optional comma-separated 'PATH:WEIGHT,PATH2:WEIGHT2' multi-LoRA FP32 soup")
+    ap.add_argument("--soup-method", type=str, default="linear", choices=["linear", "ties"])
+    ap.add_argument("--ties-trim", type=float, default=0.0, help="Optional magnitude trim quantile for TIES soup (e.g. 0.2)")
     ap.add_argument("--out-strata", type=Path, default=None)
     ap.add_argument("--build-name", type=str, default="SQ-10")
-    ap.add_argument("--preset", type=str, default="sq10", choices=["sq10", "sq9_fast", "sq8_turbo"])
+    ap.add_argument("--preset", type=str, default="sq10", choices=["sq10", "sq11_hq", "sq9_fast", "sq8_turbo"])
     ap.add_argument("--imatrix", type=Path, default=None, help="Optional GGUF .imatrix for weighted S2_K/S3_K clipping when changing bit-widths")
     ap.add_argument("--device", type=str, default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--self-test-only", action="store_true")
@@ -900,6 +1071,7 @@ def main() -> None:
         return
     if args.out_strata is None:
         raise SystemExit("Provide --out-strata when not running --self-test-only")
+    soup_specs = parse_lora_soup_spec(args.lora_soup) if args.lora_soup else None
     summary = export_sq10_strata(
         template_strata=args.template_strata,
         base_dir=args.base_dir,
@@ -908,6 +1080,9 @@ def main() -> None:
         build_name=args.build_name,
         preset=args.preset,
         imatrix_path=args.imatrix,
+        lora_soup=soup_specs,
+        soup_method=args.soup_method,
+        ties_trim=args.ties_trim,
         device=device,
     )
     print(json.dumps(summary, indent=2))

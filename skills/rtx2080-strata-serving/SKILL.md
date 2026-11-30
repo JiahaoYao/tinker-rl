@@ -55,8 +55,15 @@ Arbitrated by `/home/jimmy/Documents/GitHub/llm-gateway/gateway.py` (unit tests:
 - Active SQLite DB: `/home/jimmy/Downloads/webui/.venv/lib/python3.12/site-packages/open_webui/data/webui.db` (reads live without restart; always take a WAL-safe `sqlite3.backup()` to `/home/jimmy/Downloads/webui/backups/` before editing!).
 - Connection `"3"` (`http://127.0.0.1:8090/v1`) exposes `qwen3.8-flash-next-q2_0`, `inkling-2-mini-v4`, `inkling-2-mini-v4-fast`. Both Inkling cards use `temperature: 0`, `reasoning_effort: "low"`, `max_tokens: 8192`, `function_calling: "native"`. `task.follow_up.enable=false`, `task.tags.enable=false`, `task.title.enable=true`.
 
-## 4. Verification Benchmarks
+## 4. Phase 5 Ready-to-Serve `.strata` Profiles (`configs/strata/`)
+All 4 Phase 5 builds (`strata-inkling 0.1.71 + DFlash2 + 32K k8v4`, `--selfcheck --verify-hash` PASS) live in `artifacts/phase5_strata/` with drop-in `server.py` configs:
+- `configs/strata/strata-inkling-2-mini-v5-apex-sq11-hq.json` (`11.66 GB`, `0.55 v5-Apex + 0.45 v5-FastQuant`, homogeneous `SQ-11-HQ`)
+- `configs/strata/strata-inkling-2-mini-v5-apex-sq10.json` (`10.47 GB`, same soup in `SQ-10`)
+- `configs/strata/strata-inkling-2-mini-v5-pi-sq9-fast.json` (`8.95 GB`, `v5-Pi-Terminal s60` trained on exact `@earendil-works/pi-coding-agent` schemas)
+- `configs/strata/strata-inkling-2-mini-v5-research-sq10.json` (`10.47 GB`, `v5-Research-Data s80`, `97.9%` Long-Context + `89.6%` Data/Research)
+
+## 5. Verification Benchmarks
 - **Fast sanity + accuracy via gateway:** `python3 ~/.claude/skills/benchmarking-local-llms/scripts/quick14.py http://127.0.0.1:8090/v1/chat/completions <model_id>` (expect `14/14`).
 - **Real 3-workload HTTP speed + TTFT:** `python3 ~/strata-rtx2080-investigation/update-0.1.65-20261122/nonstream_bench.py <url> <model_id>` (plus always test a `10K`-token prompt to verify `0` host-KV cliff!).
-- **Full 7-suite local quality eval (incl. SWE-Hard & Real-OSS SWE):** `src/bench_local_strata.py`.
+- **Full 11-suite local quality eval (incl. SWE-Hard, Real-OSS SWE, `pi_terminal_local`, `research_data_local`, `long_context_local`, `fast_quant_local`):** `src/bench_local_strata.py`.
 - Always stop idle `strata-inkling*.service` units after scripted benchmarks so VRAM returns to `~75 MiB` free.

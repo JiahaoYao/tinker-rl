@@ -1,0 +1,26 @@
+{
+  "v5_Apex_Soup_SQ10": {
+    "size_gb": 10.472,
+    "n_experts_sampled": 46,
+    "codes_sampled": {
+      "3/3": 10,
+      "2/2": 6,
+      "3/2": 30
+    },
+    "gate_up_wmse": 3.608e-05,
+    "down_wmse": 0.00013169,
+    "gate_up_corr": 0.95642,
+    "down_corr": 0.91108
+  },
+  "v5_Apex_Soup_SQ11_HQ": {
+    "size_gb": 11.656,
+    "n_experts_sampled": 46,
+    "codes_sampled": {
+      "3/3": 46
+    },
+    "gate_up_wmse": 2.429e-05,
+    "down_wmse": 2.812e-05,
+    "gate_up_corr": 0.97103,
+    "down_corr": 0.9795
+  }
+}

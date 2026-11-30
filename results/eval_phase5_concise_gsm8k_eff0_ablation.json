@@ -1,0 +1,26 @@
+{
+  "v4_frontier": {
+    "n": 40,
+    "acc": 1.0,
+    "avg_tokens": 196.1,
+    "avg_eq_steps": 1.65,
+    "explicit_2plus_eq_rate": 0.5,
+    "ultra_terse_lt80tok_rate": 0.025
+  },
+  "v5_apex_s100": {
+    "n": 40,
+    "acc": 0.975,
+    "avg_tokens": 187.6,
+    "avg_eq_steps": 1.7,
+    "explicit_2plus_eq_rate": 0.5,
+    "ultra_terse_lt80tok_rate": 0.0
+  },
+  "v5_fast_quant_s40": {
+    "n": 40,
+    "acc": 1.0,
+    "avg_tokens": 182.4,
+    "avg_eq_steps": 2.02,
+    "explicit_2plus_eq_rate": 0.75,
+    "ultra_terse_lt80tok_rate": 0.0
+  }
+}

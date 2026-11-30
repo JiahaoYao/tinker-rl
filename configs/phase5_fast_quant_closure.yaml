@@ -1,0 +1,64 @@
+# Phase 5 Track 4A: Local Quant-Resilient Fast-Mode Closure (effort=0.0 Step-by-Step Arithmetic + Strict IFEval + SWE Anchor)
+# Resumes from Wave 1 Champion (v5-Apex-Agent) with ZERO length penalty at effort=0.0!
+run_name: phase5_fast_quant_closure_s60
+base_model: "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+algo: stable_reinforce
+env: unified
+max_turns: 8
+code_agentic_max_turns: 6
+real_swe_max_turns: 14
+max_total_tokens: 32768
+# Zero length compression so effort=0.0 learns crisp step-by-step arithmetic that survives local 2-3 bit quantization!
+length_bonus: 0.0
+length_bonus_min_effort: 0.01
+
+train_datasets: []
+fast_quant_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/fast_quant/train_fast_quant.jsonl
+ifeval_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/train_ifeval.jsonl
+real_swe_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/swe/train_real_swe_v5.jsonl
+code_dir: /home/jimmy/Documents/Github/tinker-math-rl/data/code/train
+code_single_datasets: [leetcode]
+bcb_agentic_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/code/train_bigcodebench.jsonl
+
+domain_weights:
+  fast_quant: 0.50
+  ifeval: 0.20
+  real_swe: 0.15
+  bcb_agentic: 0.10
+  code_single: 0.05
+
+effort: 0.2
+effort_probs:
+  "0.0": 0.70
+  "0.2": 0.30
+
+online_curriculum: true
+retire_easy_after: 1
+retire_hard_after: 2
+
+fast_quant_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/fast_quant/test_fast_quant.jsonl
+ifeval_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/test_ifeval.jsonl
+real_swe_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/swe/test_real_swe.jsonl
+eval_benchmarks: [fast_quant, ifeval, real_swe]
+eval_limit: 24
+eval_max_tokens: 4096
+eval_every: 20
+keep_last_n_best: 1
+
+steps: 60
+groups_per_step: 8
+group_size: 6
+max_tokens: 4096
+temperature: 1.0
+optimizer: adam
+lr: 1.2e-5
+lr_schedule: cosine
+warmup_steps: 4
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+rank: 32
+num_workers: 12
+sync_every: 1
+max_staleness: 3
+seed: 54
+wandb_project: tinker-math-rl

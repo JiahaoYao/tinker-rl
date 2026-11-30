@@ -1,0 +1,58 @@
+# Phase 5 Track 3: Personal Research & Data-Analysis Specialist
+# Multi-turn Python (pandas/scipy/statsmodels/sklearn/matplotlib) + DuckDB/SQLite + Grounded Citations + Long-Context
+# Resumes from Wave 1 Champion (v5-Apex-Agent or v4-Frontier)
+run_name: phase5_research_data_agent_s80
+base_model: "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+algo: stable_reinforce
+env: unified
+max_turns: 10
+max_total_tokens: 36864
+length_bonus: 0.04
+length_bonus_min_effort: 0.01
+
+train_datasets: []
+research_data_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/research_data/train_research_data.jsonl
+long_context_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/long_context/train_long_context.jsonl
+ifeval_train_path: /home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/train_ifeval.jsonl
+
+domain_weights:
+  research_data: 0.72
+  long_context: 0.16
+  ifeval: 0.12
+
+effort: 0.2
+effort_probs:
+  "0.0": 0.15
+  "0.2": 0.55
+  "0.7": 0.30
+
+online_curriculum: true
+retire_easy_after: 1
+retire_hard_after: 2
+
+research_data_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/research_data/test_research_data.jsonl
+long_context_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/long_context/test_long_context.jsonl
+ifeval_eval_path: /home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/test_ifeval.jsonl
+eval_benchmarks: [research_data, long_context, ifeval]
+eval_limit: 24
+eval_max_tokens: 4096
+eval_every: 20
+keep_last_n_best: 1
+
+steps: 80
+groups_per_step: 8
+group_size: 6
+max_tokens: 4096
+temperature: 1.0
+optimizer: adam
+lr: 2.0e-5
+lr_schedule: cosine
+warmup_steps: 5
+min_lr_ratio: 0.1
+grad_clip_norm: 1.0
+rank: 32
+num_workers: 12
+sync_every: 1
+max_staleness: 3
+seed: 53
+wandb_project: tinker-math-rl

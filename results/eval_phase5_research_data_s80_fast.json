@@ -1,0 +1,37 @@
+{
+  "label": "research_data_s80_fast",
+  "model_path": "tinker://f1cd1663-8aa2-584f-bef1-483650863265:train:0/sampler_weights/phase5_research_data_agent_s80_best_s80",
+  "benchmarks": {
+    "ifeval_eff00": {
+      "benchmark": "ifeval_eff00",
+      "n": 60,
+      "effort": 0.0,
+      "max_turns": 1,
+      "mean_acc": 0.95,
+      "avg_tokens": 400.1,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0167,
+      "elapsed_s": 25.5
+    },
+    "ifeval_eff02": {
+      "benchmark": "ifeval_eff02",
+      "n": 60,
+      "effort": 0.2,
+      "max_turns": 1,
+      "mean_acc": 0.95,
+      "avg_tokens": 400.2,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0,
+      "elapsed_s": 24.4
+    },
+    "gsm8k_eff00": {
+      "benchmark": "gsm8k_eff00",
+      "n": 60,
+      "effort": 0.0,
+      "mean_acc": 0.9667,
+      "avg_tokens": 287.7,
+      "truncated_rate": 0.0
+    }
+  },
+  "total_elapsed_s": 71.4
+}

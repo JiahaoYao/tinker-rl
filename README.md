@@ -1,7 +1,7 @@
 # Tinker Math & Agentic Async RL (`tinker-math-rl`)
 
-> **Latest State (`2026-11-29`, Phase 4 Champion `Inkling-2-Mini-v4-Frontier-Agent` + Local RTX 2080 Strata `0.1.71` + `DFlash2` `32K` Deployment):**
-> See **[AGENTS.md](AGENTS.md)** (operational handbook, golden commands, local Strata/`llm-gateway` setup & gotchas), **[MEMORY.md](MEMORY.md)** (champion Tinker URIs, full 26-benchmark cloud & local RTX 2080 scoreboards, empirical lessons, and Phase 5 roadmap), and the modular agent runbooks in **[skills/](skills/)** (auto-discovered via **[.agents/skills.json](.agents/skills.json)**).
+> **Latest State (`2026-11-30`, Phase 5 Multi-Track Release — `v5-Apex-Agent`, `v5-Pi-Terminal-Agent`, `v5-Research-Data-Agent`, `v5-FastQuant-Closure` + `SQ-11-HQ` & FP32 LoRA Soup, `$0.00` Tinker RL):**
+> See **[results/phase5_report.md](results/phase5_report.md)** (full 31-benchmark Phase 5 report), **[AGENTS.md](AGENTS.md)** (operational handbook, golden commands, local Strata/`llm-gateway` setup & gotchas), **[MEMORY.md](MEMORY.md)** (Phase 5 champion Tinker URIs, full 31-benchmark cloud & local RTX 2080 scoreboards, empirical lessons), and the modular agent runbooks in **[skills/](skills/)** (auto-discovered via **[.agents/skills.json](.agents/skills.json)**).
 
 A modular, reusable **Asynchronous RL & Agentic Post-Training** framework built on top of **Thinking Machines Lab's Tinker SDK (`v0.40.0`)** and **`tml-renderers` (`Inkling2`)**, tested on the free **`thinkingmachines/Inkling-2-Mini:peft:65536:free`** model ($0.00).
 

@@ -1,0 +1,66 @@
+{
+ "exe": "/home/jimmy/.local/share/strata/components/shapes/inkling2/engine/0.1.71-linux-x86_64-cuda-cuda13/strata-inkling",
+ "args": [
+  "--native",
+  "/home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase5_strata/Inkling-2-Mini-v5-Apex-Soup-SQ-11-HQ.strata",
+  "--max-context",
+  "32768",
+  "--kv",
+  "k8v4",
+  "--kv-offload",
+  "off",
+  "--vram-experts-gb",
+  "2.60",
+  "--draft",
+  "on"
+ ],
+ "cwd": "/home/jimmy/.local/share/strata/terminal/0.1.69",
+ "tokenizer": "/home/jimmy/.local/share/strata/Strata-data/packs/inkling-2-mini-sq-10/tokenizer",
+ "model_name": "inkling-2-mini-v5-apex-hq",
+ "arch": "inkling2_loop",
+ "log": "/home/jimmy/.local/state/strata/inkling-2-mini-v5-apex-hq.engine.log",
+ "lib_dirs": [
+  "/home/jimmy/.local/share/strata/components/shapes/inkling2/engine/0.1.71-linux-x86_64-cuda-cuda13"
+ ],
+ "port": 18087,
+ "drafting": "off",
+ "parallel": 1,
+ "gpu": 0,
+ "gpus_asked": true,
+ "args_written": [
+  "--native",
+  "/home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase5_strata/Inkling-2-Mini-v5-Apex-Soup-SQ-11-HQ.strata",
+  "--max-context",
+  "32768",
+  "--kv",
+  "k8v4",
+  "--kv-offload",
+  "off",
+  "--vram-experts-gb",
+  "2.60",
+  "--draft",
+  "on"
+ ],
+ "args_derived": [
+  "--native",
+  "/home/jimmy/Documents/Github/tinker-math-rl/artifacts/phase5_strata/Inkling-2-Mini-v5-Apex-Soup-SQ-11-HQ.strata",
+  "--max-context",
+  "32768",
+  "--kv",
+  "k8v4",
+  "--kv-offload",
+  "off",
+  "--vram-experts-gb",
+  "2.60",
+  "--draft",
+  "on"
+ ],
+ "host": "127.0.0.1",
+ "open_browser": false,
+ "env": {
+  "STRATA_INK_DFLASH2": "/home/jimmy/.local/share/strata/Strata-data/dflash2/Inkling-2-Mini-DFlash2-mix.safetensors",
+  "STRATA_INK_DFLASH2_FORCE": "1",
+  "STRATA_INK_DEC_PCIE_SHARE": "0.35",
+  "STRATA_INK_EXACT": "0"
+ }
+}

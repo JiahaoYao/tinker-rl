@@ -1,0 +1,100 @@
+{
+  "label": "pi_terminal_s60_core",
+  "model_path": "tinker://2ae6871e-5f57-5d9b-9137-6f2135eb93b5:train:0/sampler_weights/phase5_pi_terminal_agent_s80_best_s60",
+  "benchmarks": {
+    "real_swe_heldout": {
+      "benchmark": "real_swe_heldout",
+      "n": 44,
+      "effort": 0.2,
+      "max_turns": 14,
+      "mean_acc": 0.7727,
+      "avg_tokens": 1237.3,
+      "avg_turns": 7.86,
+      "truncated_rate": 0.0,
+      "elapsed_s": 196.3,
+      "tool_valid_rate": 0.9697
+    },
+    "swe_agent_hard_heldout": {
+      "benchmark": "swe_agent_hard_heldout",
+      "n": 40,
+      "effort": 0.2,
+      "max_turns": 8,
+      "mean_acc": 0.7,
+      "avg_tokens": 1308.5,
+      "avg_turns": 6.47,
+      "truncated_rate": 0.025,
+      "elapsed_s": 113.8,
+      "tool_valid_rate": 0.9949
+    },
+    "leetcode_native4t": {
+      "benchmark": "leetcode_native4t",
+      "n": 30,
+      "effort": 0.2,
+      "max_turns": 4,
+      "mean_acc": 0.8333,
+      "avg_tokens": 2110.4,
+      "avg_turns": 2.9,
+      "truncated_rate": 0.1,
+      "elapsed_s": 219.6,
+      "tool_valid_rate": 0.9806
+    },
+    "codeforces_native4t": {
+      "benchmark": "codeforces_native4t",
+      "n": 30,
+      "effort": 0.2,
+      "max_turns": 4,
+      "mean_acc": 0.5,
+      "avg_tokens": 2982.3,
+      "avg_turns": 3.03,
+      "truncated_rate": 0.2667,
+      "elapsed_s": 149.9,
+      "tool_valid_rate": 0.9917
+    },
+    "bigcodebench_hard_native4t": {
+      "benchmark": "bigcodebench_hard_native4t",
+      "n": 40,
+      "effort": 0.2,
+      "max_turns": 4,
+      "mean_acc": 0.275,
+      "avg_tokens": 746.7,
+      "avg_turns": 3.3,
+      "truncated_rate": 0.0,
+      "elapsed_s": 76.3,
+      "tool_valid_rate": 1.0
+    },
+    "ifeval_eff00": {
+      "benchmark": "ifeval_eff00",
+      "n": 60,
+      "effort": 0.0,
+      "max_turns": 1,
+      "mean_acc": 0.9167,
+      "avg_tokens": 389.4,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0333,
+      "elapsed_s": 22.4
+    },
+    "ifeval_eff02": {
+      "benchmark": "ifeval_eff02",
+      "n": 60,
+      "effort": 0.2,
+      "max_turns": 1,
+      "mean_acc": 0.95,
+      "avg_tokens": 393.0,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0,
+      "elapsed_s": 27.3
+    },
+    "gsm8k_eff00": {
+      "benchmark": "gsm8k_eff00",
+      "n": 60,
+      "effort": 0.0,
+      "mean_acc": 0.9833,
+      "avg_tokens": 260.0,
+      "truncated_rate": 0.0
+    }
+  },
+  "code_hard_native4t_avg": 0.6666,
+  "swe_agent_hard_acc": 0.7,
+  "real_swe_acc": 0.7727,
+  "total_elapsed_s": 824.0
+}

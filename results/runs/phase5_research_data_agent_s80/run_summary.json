@@ -1,0 +1,14 @@
+{
+  "run_name": "phase5_research_data_agent_s80",
+  "algo": "stable_reinforce",
+  "env": "unified",
+  "optimizer": "adam",
+  "console_url": "https://tinker.thinkingmachines.ai/training_runs/f1cd1663-8aa2-584f-bef1-483650863265:train:0",
+  "checkpoint": "tinker://f1cd1663-8aa2-584f-bef1-483650863265:train:0/weights/phase5_research_data_agent_s80_best_s80_state",
+  "final_sampler_path": "tinker://f1cd1663-8aa2-584f-bef1-483650863265:train:0/sampler_weights/phase5_research_data_agent_s80_best_s80",
+  "best_eval_avg": 0.9444,
+  "best_eval_step": 80,
+  "best_sampler_path": "tinker://f1cd1663-8aa2-584f-bef1-483650863265:train:0/sampler_weights/phase5_research_data_agent_s80_best_s80",
+  "best_state_path": "tinker://f1cd1663-8aa2-584f-bef1-483650863265:train:0/weights/phase5_research_data_agent_s80_best_s80_state",
+  "wandb_url": "https://wandb.ai/jimmy-yao/tinker-math-rl/runs/uizb5qgr"
+}

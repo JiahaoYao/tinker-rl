@@ -38,3 +38,4 @@ results/eval_*_minerva.json
 results/eval_*_olympiad_bench.json
 results/runs/*/eval_step*.json
 results/phase4_champion_maj4/
+results/phase5_v5_apex_s100_maj4/

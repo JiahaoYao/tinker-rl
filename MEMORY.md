@@ -1,12 +1,29 @@
 # MEMORY.md — Project State, Champion Lineage & Research Findings (`tinker-math-rl`)
 
-*Last updated: 2026-11-29 (after Phase 4 `v4-Frontier-Agent` + Native `.strata` `SQ-10` & `SQ-9-Fast` + `strata-inkling 0.1.71` + `DFlash2` + `32K` 100%-VRAM `k8v4` KV + dual-Inkling `llm-gateway`/Open WebUI rollout & Qwen `0.1.69` tuning on `feat/phase4-v4-frontier-agent`)*
+*Last updated: 2026-11-30 (after Phase 5 Multi-Track Release: `v5-Apex-Agent`, `v5-Pi-Terminal-Agent`, `v5-Research-Data-Agent`, `v5-FastQuant-Closure` + Homogeneous `SQ-11-HQ` & FP32 Multi-LoRA Soup on `feat/phase5-apex-and-specialists` → `main`, strictly `$0.00` Tinker RL)*
 
 ---
 
-## 1. Current Champion & Artifact Registry
+## 1. Current Phase 5 Champions & Artifact Registry (`$0.00` Free Tier)
 
-### Reigning Champion: **`Inkling-2-Mini-v4-Frontier-Agent`** (`phase4_v4a_long_horizon_rl_s100_best_s100`)
+### Phase 5 Champion Quartet (Trained on `thinkingmachines/Inkling-2-Mini:peft:65536:free`, `$0.00` Compute & Storage)
+
+| Track / Role | Tinker Sampler URI | Tinker Resumable State URI (`--resume-from` / Download) | Headline Cloud Results (0% Overlap) | Local Native `.strata` Build (`0.1.71 --selfcheck` PASS) |
+|---|---|---|---|---|
+| **#1 Generalist Frontier (`v5-Apex s100`)** | `tinker://12c9add4-38a8-5fda-82e6-0f144e7f46a4:train:0/sampler_weights/phase5_v5_apex_agent_s100_final_sampler` | `tinker://12c9add4-38a8-5fda-82e6-0f144e7f46a4:train:0/weights/phase5_v5_apex_agent_s100_final` | **19-Bench `71.80%`** (`+0.68pp` vs v4; `82.5%` SWE-Hard, `86.7%` LC-4t, `80%` LC-1t, `90%` AIME24, `86.7%` AIME26, `52%` Minerva), **16K `eff=0.7` `61.43%`** (`+3.57pp`! `46%` Olympiad, `90%` AIME25 / `100% pass@4`, `66.7%` CF-1t), **26-Bench `69.00%`** (`+1.45pp`), **31-Bench `71.81%`** | Souped (`0.55` + `0.45` FastQuant) → `Inkling-2-Mini-v5-Apex-Soup-{SQ-11-HQ,SQ-10}.strata` |
+| **Phase 5 Balanced Peak (`v5-Apex s50`)** | `tinker://12c9add4-38a8-5fda-82e6-0f144e7f46a4:train:0/sampler_weights/phase5_v5_apex_agent_s100_best_s50` | `tinker://12c9add4-38a8-5fda-82e6-0f144e7f46a4:train:0/weights/phase5_v5_apex_agent_s100_best_s50_state` | **#1 Phase 5 5-Suite: `90.33%`** (`+3.50pp` vs v4; `91.7%` Long-Ctx, `90.0%` Real-SWE-v5-Hard, `89.6%` Research/Data, `95.0%` Fast-Quant), `79.5%` Real-SWE, `46.0%` Olympiad 8K | Cached PEFT LoRA: `artifacts/phase5_loras/v5_apex_s50/` |
+| **#1 Real-OSS SWE & Fast-Quant (`v5-FastQuant s40`)** | `tinker://ec7c3806-ca4a-599b-a9be-af9017e01e10:train:0/sampler_weights/phase5_fast_quant_closure_s60_best_s40` | `tinker://ec7c3806-ca4a-599b-a9be-af9017e01e10:train:0/weights/phase5_fast_quant_closure_s60_best_s40_state` | **#1 Real-OSS SWE `84.1%` (`37/44`, `+6.8pp` vs v4!)**, **#1 Olympiad 16K `maj@4` `50.5% mean / 68.0% pass@4 / 58.0% maj@4`**, **`100.0%` GSM8K Fast** (`+25.0pp` `>=2`-eq explicit steps on concise prompts!), `93.3%/95.0%` IFEval, `93.8%` Long-Ctx, `89.58%` P5-5suite, `71.39%` 31-bench | Souped (`0.45` + `0.55` Apex) → `Inkling-2-Mini-v5-Apex-Soup-{SQ-11-HQ,SQ-10}.strata` |
+| **Track 2 Local `pi` CLI Specialist (`v5-Pi-Terminal s60`)** | `tinker://2ae6871e-5f57-5d9b-9137-6f2135eb93b5:train:0/sampler_weights/phase5_pi_terminal_agent_s80_best_s60` | `tinker://2ae6871e-5f57-5d9b-9137-6f2135eb93b5:train:0/weights/phase5_pi_terminal_agent_s80_best_s60_state` | **#1 `pi_terminal` `89.6%`** (`+6.3pp` vs v4; `real_swe` via exact `@earendil-works/pi-coding-agent` tools **`66.7% → 79.2%` (+12.5pp)**, 6/6 terminal archetypes `100%`), **#1 `real_swe_v5_hard` `90.0%`** (`oauthlib 100%`), `77.3%` standard Real-SWE (0% forgetting) | `artifacts/phase5_strata/Inkling-2-Mini-v5-Pi-Agent-SQ-9-Fast.strata` (`8.95 GB`, `configs/strata/strata-inkling-2-mini-v5-pi-sq9-fast.json`) |
+| **Track 3 Data/Research Specialist (`v5-Research-Data s80`)** | `tinker://f1cd1663-8aa2-584f-bef1-483650863265:train:0/sampler_weights/phase5_research_data_agent_s80_best_s80` | `tinker://f1cd1663-8aa2-584f-bef1-483650863265:train:0/weights/phase5_research_data_agent_s80_best_s80_state` | **#1 Long-Context `97.9%` (`47/48`, `log_agg 8.3% Base → 50% v4 → 91.7%`!)**, **#1 Research/Data `89.6%`** (`100%` SQL, Stats, Viz, Synthesis), **#1 IFEval Fast `95.0%`** (all-time record!) | `artifacts/phase5_strata/Inkling-2-Mini-v5-Research-SQ-10.strata` (`10.47 GB`, `configs/strata/strata-inkling-2-mini-v5-research-sq10.json`) |
+
+- **Phase 5 W&B Runs:** Track 1 `16a1t4sd`, Track 2 `uaz276cl`, Track 3 `uizb5qgr`, Track 4A `3hzbv92a`.
+- **Phase 5 Native `.strata` Builds (All 4 Packed on RTX 2080 CUDA & Verified via `strata-inkling 0.1.71 --selfcheck --verify-hash`):**
+  1. **`Inkling-2-Mini-v5-Apex-Soup-SQ-11-HQ.strata`** (`11.656 GB`, `0.55 v5-Apex s100 + 0.45 v5-FastQuant s40` FP32 linear soup, **homogeneous `3,057 S3_K+S3_K + 15 SF4`**, imatrix-weighted): Stratified 46-expert audit proved **`4.68×` lower `down_proj` wMSE** (`1.317e-4 → 2.812e-5`, corr `0.9111 → 0.9795`) and `-33%` `gate_up` wMSE vs `SQ-10` while staying smaller than `12.66 GB` `IQ3_XXS` GGUF and preserving full native `0.1.71 + DFlash2 + 32K k8v4` speed! Config: `configs/strata/strata-inkling-2-mini-v5-apex-sq11-hq.json`.
+  2. **`Inkling-2-Mini-v5-Apex-Soup-SQ-10.strata`** (`10.472 GB`, same soup, Stock-GPTQ-anchored `SQ-10`): Config `configs/strata/strata-inkling-2-mini-v5-apex-sq10.json`.
+  3. **`Inkling-2-Mini-v5-Pi-Agent-SQ-9-Fast.strata`** (`8.95 GB`, `v5-Pi-Terminal s60`, imatrix `SQ-9-Fast`): Config `configs/strata/strata-inkling-2-mini-v5-pi-sq9-fast.json`.
+  4. **`Inkling-2-Mini-v5-Research-SQ-10.strata`** (`10.472 GB`, `v5-Research-Data s80`, `SQ-10`): Config `configs/strata/strata-inkling-2-mini-v5-research-sq10.json`.
+
+### Previous Deployed Phase 4 Champion (`Inkling-2-Mini-v4-Frontier-Agent`, Live on `llm-gateway :8090`)
 - **Base Model:** `thinkingmachines/Inkling-2-Mini:peft:65536:free` (`$0.00` compute & storage)
 - **Tinker Sampler URI (for eval/inference):**
   `tinker://7b03f531-fd47-570d-9e6e-16890e752984:train:0/sampler_weights/phase4_v4a_long_horizon_rl_s100_best_s100`
@@ -45,9 +62,9 @@
 | **Phase 3 Runner-Up (`P3-B s120`)** | `sampler` only | `tinker://e8b03284-29e6-5c2e-ac2d-6df9ab29aed6:train:0/sampler_weights/phase3_p3b_sft_to_rl_s120_best_s120` | Complementary CF 1t (`50%`), AMC23 (`94%`), Minerva (`44%`) |
 | **Phase 1–2 Specialists** | 6 samplers + 3 states | `agentic_coding_sr_s60`, `agentic_sr_s80`, `coding_sr_s60`, `frontier_sr_s150`, `sft_gentle_to_rl_sr_s100`, `sft_deepseek_v4_pro_gentle_s40` | Historical baselines & ablation anchors (safe to prune old training states first if free storage ever gets tight) |
 
-### Billing Audit Proof (Verified via `tinker -f json billing usage 2026-11-20 2026-11-30`)
-- **`thinkingmachines/Inkling-2-Mini:peft:65536:free`**: **`$0.000000`** across **`1,852,508,375`** tokens (`1,382,953,897` tokens in Phases 3–4).
-- **Storage**: **`$0.000000`**.
+### Billing Audit Proof (Verified via `tinker -f json billing usage 2026-11-20 2026-12-01`)
+- **`thinkingmachines/Inkling-2-Mini:peft:65536:free`**: **`$0.000000`** across **`3,235,648,778`** total tokens (`~1.38B` new tokens across all 4 Phase 5 tracks + 31-bench cloud evals).
+- **Storage**: **`$0.000000`** (pruned 7 obsolete duplicate repo checkpoints, freeing `25.1 GB` -> well below free storage quota).
 
 ---
 
@@ -85,6 +102,21 @@
 | **7-Bench 16K `eff=0.7` Macro Avg** | — | **52.91%** | **54.81%** | **57.86%** | **+4.95pp** |
 | **26-Bench ALL-IN Macro Avg** | — | **66.11%** | **65.69%** | **67.55%** | **+1.44pp** |
 | **3-Year AIME `maj@4` (`eff=0.2`, 8K, 90 probs)** | 87.8% | 93.3% (`84/90`) | — | **94.4%** (`85/90`: `96.7 / 93.3 / 93.3`) | **+1.1pp** |
+
+### A2. Phase 5 31-Benchmark Cloud Summary (`results/phase5_report.md`, 0% Overlap)
+
+| Benchmark Group | Base | `v4-Frontier` | `v5-Apex s50` | **`v5-Apex s100`** | **`v5-FastQuant s40`** | Specialist Peak |
+|---|---:|---:|---:|---:|---:|---|
+| **19-Bench Core 6-Axis Macro Avg** | 62.32% | 71.12% | 71.06% | **71.80%** (`+0.68pp`) | 70.96% | `Real-SWE 84.1%` (`FQ`), `SWE-Hard 82.5%` (`s100`) |
+| **7-Bench 16K `eff=0.7` Macro Avg** | — | 57.86% | — | **61.43%** (`+3.57pp`) | 59.55% | `Olympiad 16K 46%` (`s100`) / `maj@4 58%` (`FQ`), `AIME25 90% / 100% p@4` |
+| **26-Bench ALL-IN Macro Avg** | — | 67.55% | — | **69.00%** (`+1.45pp`) | 67.89% | — |
+| Long-Context (`n=48`, 11.6K–25.9K tok) | 77.1% | 87.5% | 91.7% | 85.4% | 93.8% | **`v5-Research s80`: 97.9% (`47/48`)** |
+| Real-OSS SWE v5-Hard (`n=30`, 3 new repos) | 76.7% | 86.7% | **90.0%** | 83.3% | 86.7% | **`v5-Pi s60` & `s50`: 90.0%** |
+| Pi CLI Terminal Agent (`n=48`, exact `pi` tools) | 81.2% | 83.3% | 85.4% | 83.3% | 87.5% | **`v5-Pi s60`: 89.6%** (`real_swe` via `pi` `+12.5pp`) |
+| Research & Data-Analysis (`n=48`, 5 families) | 81.2% | 83.3% | **89.6%** | 83.3% | 83.3% | **`v5-Research s80` & `s50`: 89.6%** (`100%` 4/5 fam) |
+| Fast-Quant (`n=60`, 100% `eff=0.0`) | 91.7% | 93.3% | 95.0% | **96.7%** | **96.7%** | `+25.0pp` `>=2`-eq steps on concise `gsm8k_eff0` |
+| **5-Suite Phase 5 Macro Avg** | 81.58% | 86.83% | **90.33%** | 86.42% | **89.58%** | — |
+| **31-Bench ALL-IN Macro Avg** | — | 70.66% | — | **71.81%** (`+1.15pp`) | **71.39%** (`+0.73pp`) | Souped `0.55 s100 + 0.45 FQ` into `SQ-11-HQ` & `SQ-10` |
 
 ### B. Local RTX 2080 (8 GB VRAM) Live Head-to-Head
 
@@ -139,19 +171,19 @@
    - **`[InkCpuProf]` kernel finding:** `ink_host_avx2.cpp::sk_accumulate()` hits `11.4–14.1 GB/s` across 6 `i7-8700K` cores (vs `18.3 GB/s` in Qwen's AVX2 pool) due to per-64-element horizontal reductions and scalar `add_nofuse`. Because `0.1.71 + DFlash2` already closed the gap to `36–42 tok/s` (peaks `58 tok/s`) with zero custom-fork maintenance, a custom C++/CUDA fork is deferred unless a future workload specifically demands `>45 tok/s` on lossless `SQ-10`.
    - **Qwen `0.1.69` lesson (`strata-q2_0.service`):** Earlier `0.1.65` regressed `-14%` only because `0.1.63+` disabled `STRATA_ROUTE_TAIL_SKIP=7` by default, disabled `MADV_HUGEPAGE`, and warmed cuBLAS before cache sizing (`-96` VRAM slots). Restoring `STRATA_ROUTE_TAIL_SKIP=7`, `STRATA_SM75_PERF=1`, `STRATA_PREFILL_WARM=0`, `STRATA_ARENA_THP=1` on `0.1.69` beat `0.1.59.1` everywhere (`44.9 → 48.3 tok/s`, 8K TTFT `10.26s → 8.47s`, `quick14` `57s → 45s`).
 
+8. **Phase 5 Multi-Track Discoveries (2026-11-30):**
+   - **BigCodeBench Dedup Dilution Bug (FIXED):** Listing `train_bigcodebench.jsonl` twice inside Phase 4's `code_agentic` list silently deduplicated to 8% via `load_code_tasks(..., dedup=True)`. Separating it into dedicated domain `bcb_agentic` fixed domain sampling cleanly.
+   - **Effort-Conditional `length_bonus` + Step-by-Step Concise RL (SOLVED):** Gating `length_bonus` to `effort >= 0.01` (`--length-bonus-min-effort 0.01`) plus Track 4A's 50/50 `"Solve concisely..."` step-by-step arithmetic RL boosted `>=2`-equation explicit step density from **`50.0% → 75.0%` (`+25.0pp`)** on un-hinted concise GSM8K prompts while using *fewer* tokens (`182.4` vs `196.1`) AND hitting `100.0%` GSM8K Fast + an unexpected **`84.1%` (`37/44`) all-time Real-OSS SWE record**!
+   - **Unbiased Stochastic Delta Rounding Is Essential; Homogeneous `SQ-11-HQ` Delivers Real Quant Closure:** Empirical checks on real `v4` layers proved deterministic rounding and sigma-delta (`0.00%` flips) wipe out tiny expert LoRAs (`lora_scale = 0.000×`), whereas `apply_unbiased_lora_delta_to_sk()` preserves `1.008×`. Upgrading `SQ-10`'s `2,399` `S2_K` (`2.19 bpw`) `down_proj` experts to homogeneous **`SQ-11-HQ`** (`3,057 S3_K+S3_K + 15 SF4`, `11.66 GB`) cut `down_proj` wMSE **`4.68×`** (`1.317e-4 → 2.812e-5`, corr `0.9111 → 0.9795`) and `-33%` `gate_up` wMSE without breaking Strata's homogeneous VRAM tiering!
+   - **Exact Target Tool Schema RL (`v5-Pi-Terminal`) & Multi-Turn Data RL (`v5-Research-Data`) Yield Large Zero-Forgetting Gains:** Training directly on `@earendil-works/pi-coding-agent`'s batched `edit(edits:[{oldText,newText}])` lifted `real_swe` via `pi` tools **`+12.5pp`** (`66.7% → 79.2%`) while holding `77.3%` on standard Real-SWE; training on multi-turn DuckDB/SQLite/stats/citation tasks pushed `long_context` to **`97.9%` (`47/48`)** (`log_agg 8.3% Base → 50% v4 → 91.7%`) and `ifeval_eff00` to **`95.0%`**!
+
 ---
 
-## 4. Concrete Phase 5 Roadmap (High-Leverage Next Steps)
+## 4. Phase 5 Delivered & Phase 6 High-Leverage Horizon
 
-If the next agent is asked to build **`v5-Apex-Agent`**, start from **`v4-Frontier-Agent` (`phase4_v4a_long_horizon_rl_s100_best_s100_state`)** and target these exact high-ROI gaps:
+All 4 Phase 5 tracks (`v5-Apex-Agent`, `v5-Pi-Terminal-Agent`, `v5-Research-Data-Agent`, `v5-FastQuant-Closure` + `SQ-11-HQ` + `--lora-soup`) are complete and verified at `$0.00`. High-ROI Phase 6 next steps:
 
-1. **Effort-Conditional Length Bonus (Zero Local Fast-Mode Regression):**
-   - Modify `src/async_trainer.py` so `length_bonus` applies **only when `effort > 0.0`**, preventing `effort=0.0` answers from becoming too terse under local quantization (fixes the local `GSM8K fast` dip while keeping 16K `eff=0.7` concise).
-2. **Recover `leetcode_1t` (`70% → 85%+`) & `aime25 @ eff=0.2` (`73.3% → 86%+`) Without Losing `v4` Gains:**
-   - Add LeetCode explicitly back into `code_single_datasets` (bump `code_single` from `0.05` → `0.10`) and balance `effort_probs: {0.0: 0.20, 0.2: 0.45, 0.7: 0.35}`.
-3. **Break Through BigCodeBench-Hard (`27.5% → 40%+`):**
-   - Current `BigCodeBench-Hard` plateaued at `27.5%` because many failures require inspecting library docstrings/signatures + edge-case testing across `numpy`/`pandas`/`scipy`/`matplotlib`/`sklearn`. Mine failing BigCodeBench-Hard train tasks with multi-rollout (`G=8`, `eff=0.7`, `6` turns) and verify all scientific Python packages are installed inside the conda `dl` bwrap env.
-4. **Scale Real-World OSS SWE to 500–1,000 Tasks & Harder Multi-File Commits (20+ Repos + SWE-bench Lite/Verified Subset):**
-   - Expand `src/build_real_swe.py` beyond the initial 12 `SWE-smith-py` repos to larger multi-file bug-fix repos (and add a held-out multi-file `combine_file` / `pr_mirror` test split so local `pygments` & `marshmallow` complex patches climb from `5/8` → `7–8/8` on RTX 2080!).
-5. **Zero-Cost Local PEFT LoRA Soup & Native `.strata` `SQ-10` GPTQ-Refinement:**
-   - Locally blend downloaded PEFT adapters (`0.75 * v4-Frontier + 0.25 * v3-Unified`, or TIES/DARE merge) inside `src/export_strata_sq10.py` and explore lightweight Hessian/GPTQ error-feedback for the `S2_K`/`S3_K` expert deltas to bridge the remaining gap between native `.strata` (`65.7%`, `3.9s` TTFT, `33–43 tok/s`) and `IQ3_XXS` GGUF (`74.2%`, `17.9s` TTFT, `16.8 tok/s`).
+1. **Live Local RTX 2080 Benchmarking & `llm-gateway` Promotion:** Run `src/bench_local_strata.py` across the 4 packed Phase 5 `.strata` builds (`configs/strata/strata-inkling-2-mini-v5-*.json`) once active GPU workloads clear, and promote `v5-Apex-Soup-SQ-11-HQ` / `SQ-10` and `v5-Pi-Agent-SQ-9-Fast` to live `llm-gateway :8090` slots.
+2. **Break Through `BigCodeBench-Hard` (`27.5% → 45%+`):** Dedicated 6-turn `effort=0.7` RL encouraging `inspect.signature`/`help()` docstring verification and scientific-Python edge-case fuzzing.
+3. **Close `etl_pipeline` (`50% → 90%+`) & Scale Multi-File PR SWE:** Expand `research_data`'s dirty-CSV/JSON ETL generator and add multi-file `combine_file`/`pr_mirror` OSS SWE commits.
+4. **3-Way / 4-Way FP32 LoRA Soup Exploration (`SQ-11-HQ`):** Test local zero-cost linear & TIES blends combining `v5-Apex s100`, `v5-FastQuant s40`, `v5-Research s80`, and `v5-Pi s60` (~67s per pack on RTX 2080).

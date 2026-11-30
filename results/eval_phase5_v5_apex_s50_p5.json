@@ -1,0 +1,213 @@
+{
+  "label": "v5_apex_s50_p5",
+  "model_path": "tinker://12c9add4-38a8-5fda-82e6-0f144e7f46a4:train:0/sampler_weights/phase5_v5_apex_agent_s100_best_s50",
+  "benchmarks": {
+    "long_context": {
+      "benchmark": "long_context",
+      "n": 48,
+      "effort": 0.2,
+      "max_turns": 1,
+      "mean_acc": 0.9167,
+      "mean_reward": 0.9167,
+      "avg_tokens": 944.5,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0833,
+      "elapsed_s": 65.4,
+      "breakdown": {
+        "doc_extract": {
+          "n": 12,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 491.1
+        },
+        "log_agg": {
+          "n": 12,
+          "mean_acc": 0.6667,
+          "mean_reward": 0.6667,
+          "avg_tokens": 1842.8
+        },
+        "policy_override": {
+          "n": 12,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 663.8
+        },
+        "repo_xref": {
+          "n": 12,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 780.2
+        }
+      }
+    },
+    "real_swe_v5_hard": {
+      "benchmark": "real_swe_v5_hard",
+      "n": 30,
+      "effort": 0.2,
+      "max_turns": 16,
+      "mean_acc": 0.9,
+      "mean_reward": 0.9,
+      "avg_tokens": 1250.6,
+      "avg_turns": 7.97,
+      "truncated_rate": 0.0333,
+      "elapsed_s": 209.8,
+      "breakdown": {
+        "arrow-py__arrow.1d70d009": {
+          "n": 10,
+          "mean_acc": 0.9,
+          "mean_reward": 0.9,
+          "avg_tokens": 956.9
+        },
+        "oauthlib__oauthlib.1fd52536": {
+          "n": 10,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1110.3
+        },
+        "pyasn1__pyasn1.0f07d724": {
+          "n": 10,
+          "mean_acc": 0.8,
+          "mean_reward": 0.8,
+          "avg_tokens": 1684.5
+        }
+      },
+      "tool_valid_rate": 0.9914
+    },
+    "pi_terminal": {
+      "benchmark": "pi_terminal",
+      "n": 48,
+      "effort": 0.2,
+      "max_turns": 14,
+      "mean_acc": 0.8542,
+      "mean_reward": 0.8542,
+      "avg_tokens": 1611.3,
+      "avg_turns": 6.25,
+      "truncated_rate": 0.0625,
+      "elapsed_s": 220.2,
+      "breakdown": {
+        "bugfix_and_tests": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 2254.0
+        },
+        "cli_debug": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1467.2
+        },
+        "config_build_repair": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1019.5
+        },
+        "git_rescue": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 805.2
+        },
+        "log_pipeline": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1549.2
+        },
+        "real_swe": {
+          "n": 24,
+          "mean_acc": 0.7083,
+          "mean_reward": 0.7083,
+          "avg_tokens": 1744.2
+        },
+        "symbol_refactor": {
+          "n": 4,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1775.2
+        }
+      },
+      "tool_valid_rate": 0.9985
+    },
+    "research_data": {
+      "benchmark": "research_data",
+      "n": 48,
+      "effort": 0.2,
+      "max_turns": 10,
+      "mean_acc": 0.8958,
+      "mean_reward": 0.8958,
+      "avg_tokens": 1752.0,
+      "avg_turns": 5.04,
+      "truncated_rate": 0.0,
+      "elapsed_s": 154.3,
+      "breakdown": {
+        "etl_pipeline": {
+          "n": 10,
+          "mean_acc": 0.5,
+          "mean_reward": 0.5,
+          "avg_tokens": 3670.5
+        },
+        "research_synthesis": {
+          "n": 9,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1043.0
+        },
+        "sql_analytics": {
+          "n": 10,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1767.2
+        },
+        "stats_modeling": {
+          "n": 10,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 834.7
+        },
+        "viz_codegen": {
+          "n": 9,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 1331.4
+        }
+      },
+      "tool_valid_rate": 1.0
+    },
+    "fast_quant": {
+      "benchmark": "fast_quant",
+      "n": 60,
+      "effort": 0.0,
+      "max_turns": 1,
+      "mean_acc": 0.95,
+      "mean_reward": 0.95,
+      "avg_tokens": 376.1,
+      "avg_turns": 1.0,
+      "truncated_rate": 0.0333,
+      "elapsed_s": 47.0,
+      "breakdown": {
+        "arith_step": {
+          "n": 30,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 298.3
+        },
+        "code_fast": {
+          "n": 10,
+          "mean_acc": 0.7,
+          "mean_reward": 0.7,
+          "avg_tokens": 622.7
+        },
+        "ifeval": {
+          "n": 20,
+          "mean_acc": 1.0,
+          "mean_reward": 1.0,
+          "avg_tokens": 369.4
+        }
+      }
+    }
+  },
+  "phase5_macro_avg": 0.9033,
+  "total_elapsed_s": 700.5
+}
