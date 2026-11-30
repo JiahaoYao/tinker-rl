@@ -37,6 +37,7 @@ from agentic_tools import SWE_TOOL_SCHEMAS, ToolCall, WorkspaceSandbox
 from coding_env import CodingSingleTurnEnv, grade_code_solution, load_code_tasks
 from ifeval_env import load_ifeval_tasks, verify_constraints
 from math_grader import grade_answer, strip_thinking
+from real_swe_env import RealRepoSWEEnv, load_real_swe_tasks
 from sandbox import PythonSandbox
 from swe_env import MultiFileSWEEnv, load_swe_tasks
 from verify_strata_export import (
@@ -571,6 +572,141 @@ async def run_swe_hard_local(
     return res
 
 
+async def run_real_swe_local(
+    base_url: str,
+    model: str,
+    mode: str,
+    *,
+    per_repo: int = 2,
+    max_turns: int = 12,
+) -> dict[str, Any]:
+    """Run held-out REAL open-source GitHub repo SWE tasks (pygments, marshmallow, tenacity, iniconfig) live via OpenAI tools."""
+    t0 = time.time()
+    all_tasks = load_real_swe_tasks(REPO_ROOT / "data/swe/test_real_swe.jsonl")
+    by_repo: dict[str, list[dict[str, Any]]] = {}
+    for task in all_tasks:
+        by_repo.setdefault(str(task.get("repo_slug") or task.get("repo")), []).append(task)
+    tasks: list[dict[str, Any]] = []
+    for repo_id in sorted(by_repo.keys()):
+        tasks.extend(by_repo[repo_id][:per_repo])
+
+    env = RealRepoSWEEnv(max_turns=max_turns, shell_timeout_s=20.0, verify_timeout_s=25.0)
+    chat_url = f"{base_url}/chat/completions"
+    passed = 0
+    total_turns = 0
+    total_tok = 0
+    total_tool_calls = 0
+    valid_tool_calls = 0
+    per_task: list[dict[str, Any]] = []
+
+    for task in tasks:
+        tid = str(task.get("task_id") or task.get("instance_id"))
+        repo_name = str(task.get("repo") or task.get("repo_slug"))
+        ep_id = f"local_{tid}"
+        ep_task = {**task, "_episode_id": ep_id}
+        try:
+            messages: list[dict[str, Any]] = env.initial_messages(ep_task)
+            ws = env._get_or_create_workspace(ep_task)
+            ep_tok = 0
+            ep_turns = 0
+            for turn in range(max_turns):
+                ep_turns += 1
+                try:
+                    resp, _dt = _chat(
+                        chat_url,
+                        model,
+                        messages,
+                        effort="low",
+                        mode=mode,
+                        max_tokens=1536,
+                        tools=SWE_TOOL_SCHEMAS,
+                        timeout=240.0,
+                    )
+                except Exception as exc:
+                    per_task.append({"task_id": tid, "repo": repo_name, "ok": False, "turns": ep_turns, "error": str(exc)[:180]})
+                    break
+                ep_tok += int((resp.get("usage") or {}).get("completion_tokens") or 0)
+                msg = resp["choices"][0]["message"]
+                tcs = msg.get("tool_calls") or []
+                asst_msg: dict[str, Any] = {"role": "assistant", "content": msg.get("content") or ""}
+                if tcs:
+                    asst_msg["tool_calls"] = tcs
+                messages.append(asst_msg)
+
+                if not tcs:
+                    break
+                for tc in tcs:
+                    total_tool_calls += 1
+                    fn = tc.get("function") or {}
+                    name = str(fn.get("name") or "")
+                    raw_args = fn.get("arguments", "{}")
+                    if isinstance(raw_args, dict):
+                        args_dict, valid_json = raw_args, True
+                    else:
+                        try:
+                            args_dict = json.loads(str(raw_args) or "{}")
+                            valid_json = isinstance(args_dict, dict)
+                            if not valid_json:
+                                args_dict = {}
+                        except ValueError:
+                            args_dict, valid_json = {}, False
+                    if valid_json:
+                        valid_tool_calls += 1
+                    call = ToolCall(name=name, args=args_dict, valid_json=valid_json, raw=str(raw_args))
+                    out, _ok = await ws.execute_tool(call)
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": str(tc.get("id") or f"call_{turn}_{total_tool_calls}"),
+                            "name": name or "unknown",
+                            "content": out,
+                        }
+                    )
+            _reward, info = await env.finalize_async(ep_task)
+            ok = bool(info.get("is_correct", False))
+            passed += int(ok)
+            total_turns += ep_turns
+            total_tok += ep_tok
+            per_task.append(
+                {
+                    "task_id": tid,
+                    "repo": repo_name,
+                    "ok": ok,
+                    "turns": ep_turns,
+                    "tokens": ep_tok,
+                    "changed_files": info.get("changed_source_files", []),
+                }
+            )
+            print(
+                f"    [RealSWE-local] {tid:44s} -> {'PASS' if ok else 'FAIL'} "
+                f"(turns={ep_turns}, tok={ep_tok}, changed={info.get('changed_source_files', [])})",
+                flush=True,
+            )
+        finally:
+            env.cleanup(ep_id)
+
+    n = max(1, len(tasks))
+    res = {
+        "benchmark": "real_swe_local_12t",
+        "n": len(tasks),
+        "effort": "low",
+        "max_turns": max_turns,
+        "mean_acc": round(passed / n, 4),
+        "passed": passed,
+        "avg_turns": round(total_turns / n, 2),
+        "avg_tokens": round(total_tok / n, 1),
+        "tool_valid_rate": round(valid_tool_calls / max(1, total_tool_calls), 4),
+        "elapsed_s": round(time.time() - t0, 1),
+        "per_task": per_task,
+    }
+    print(
+        f"  [Real-OSS SWE Local] {passed}/{len(tasks)} ({res['mean_acc']*100:.1f}%) "
+        f"avg_turns={res['avg_turns']:.2f} tool_valid={res['tool_valid_rate']*100:.1f}% ({res['elapsed_s']:.0f}s)",
+        flush=True,
+    )
+    return res
+
+
 def _start_strata_server(cfg_path: Path, port: int, log_path: Path) -> tuple[subprocess.Popen[Any], Any]:
     cmd = [
         str(STRATA_PYTHON),
@@ -689,6 +825,10 @@ async def main_async(args: argparse.Namespace) -> None:
             out["suites"]["swe_hard_local"] = await run_swe_hard_local(
                 base_url, model, args.mode, per_repo=args.swe_per_repo, max_turns=8
             )
+        if "real_swe_local" in suites:
+            out["suites"]["real_swe_local"] = await run_real_swe_local(
+                base_url, model, args.mode, per_repo=args.real_swe_per_repo, max_turns=12
+            )
 
         # Compute clean quality composite across executed accuracy suites
         acc_vals = [
@@ -732,6 +872,7 @@ def main() -> None:
     p.add_argument("--humaneval-limit", type=int, default=15)
     p.add_argument("--aime-per-bench", type=int, default=6)
     p.add_argument("--swe-per-repo", type=int, default=2)
+    p.add_argument("--real-swe-per-repo", type=int, default=2)
     p.add_argument("--out-json", required=True)
     asyncio.run(main_async(p.parse_args()))
 

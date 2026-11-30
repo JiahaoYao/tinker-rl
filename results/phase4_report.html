@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 4 Report — Inkling-2-Mini-v4-Frontier-Agent</title>
+<style>
+  :root {
+    --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #e5e7eb; --muted: #9ca3af;
+    --accent: #10b981; --blue: #38bdf8; --amber: #f59e0b; --purple: #a78bfa; --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.55; padding: 32px 20px; }
+  .container { max-width: 1160px; margin: 0 auto; }
+  header { margin-bottom: 28px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+  h1 { margin: 0 0 8px 0; font-size: 1.9rem; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 0.94rem; }
+  .badge { display: inline-block; background: rgba(16,185,129,0.16); color: var(--accent);
+            border: 1px solid rgba(16,185,129,0.35); border-radius: 999px; padding: 2px 10px;
+            font-size: 0.8rem; font-weight: 600; margin-right: 6px; margin-bottom: 6px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin: 22px 0 28px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .kpi-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi-val { font-size: 1.75rem; font-weight: 700; margin: 6px 0 2px; color: var(--accent); }
+  .kpi-sub { color: var(--muted); font-size: 0.82rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 22px; overflow-x: auto; }
+  h2 { margin: 0 0 14px; font-size: 1.22rem; color: #f9fafb; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .strong { font-weight: 700; color: #f9fafb; }
+  .pos { color: var(--accent); font-weight: 600; }
+  .neg { color: var(--red); font-weight: 600; }
+  .neu { color: var(--muted); }
+  .summary-row td { background: rgba(56,189,248,0.08); font-weight: 700; border-top: 2px solid #334155; }
+  .highlight-row td { background: rgba(16,185,129,0.09); }
+  .chart-svg { width: 100%; height: auto; display: block; }
+  .chart-title { fill: #f9fafb; font-size: 14px; font-weight: 700; }
+  .chart-legend { fill: #d1d5db; font-size: 11px; }
+  .chart-grid { stroke: #1f2937; stroke-width: 1; }
+  .chart-axis { fill: #9ca3af; font-size: 11px; }
+  .chart-cat { fill: #d1d5db; font-size: 11px; }
+  .chart-val { fill: #e5e7eb; font-size: 9.5px; font-weight: 600; }
+  pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 0.84rem; color: #cbd5e1; }
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  ul { padding-left: 20px; margin: 8px 0; }
+  li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <span class="badge">$0.000000 Cost</span>
+      <span class="badge">1.85B Free Tokens</span>
+      <span class="badge">16K/32K Long-Horizon RL</span>
+      <span class="badge">Real GitHub OSS SWE (77.3%)</span>
+      <span class="badge">RTX 2080 8GB Strata Ready</span>
+    </div>
+    <h1>Inkling-2-Mini-v4-Frontier-Agent — Phase 4 Research &amp; Strata Report</h1>
+    <div class="subtitle">16K/32K Multi-Effort RL · Real Open-Source GitHub SWE (0% Overlap) · High-Effort Scaling · Dual RTX 2080 GGUF Builds (IQ3_XXS + LoopCore-UD) &nbsp;|&nbsp; Generated 2026-11-29 14:07</div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Real GitHub OSS SWE (n=44)</div>
+      <div class="kpi-val">77.3%</div>
+      <div class="kpi-sub">Up from 65.9% Base &amp; 70.5% v3 (<b>+6.8pp vs v3</b>)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Hard Multi-File SWE (n=40)</div>
+      <div class="kpi-val">75.0%</div>
+      <div class="kpi-sub">Up from 40.0% Base (<b>+35.0pp</b>, 0% trunc)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">OlympiadBench (8K / 16K)</div>
+      <div class="kpi-val">38% / 36%</div>
+      <div class="kpi-sub"><b>6.3× Base</b> · 2.0× v3 @ 16K · 64% pass@4</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">3-Year AIME maj@4</div>
+      <div class="kpi-val">94.4%</div>
+      <div class="kpi-sub">85/90 · AIME24 96.7% · AIME25 93.3% · AIME26 93.3%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">26-Bench All-In Cloud Avg</div>
+      <div class="kpi-val">67.55%</div>
+      <div class="kpi-sub"><b>+1.44pp vs v3</b> · +4.95pp @ 16K eff=0.7</div>
+    </div>
+  </div>
+
+  <div class="card"><svg viewBox="0 0 940 380" class="chart-svg" role="img" aria-label="Core 6-Axis &amp; Real-World OSS SWE Progression (Cloud Held-Out Benchmarks)">
+<text x="58" y="22" class="chart-title">Core 6-Axis &amp; Real-World OSS SWE Progression (Cloud Held-Out Benchmarks)</text>
+<rect x="726.8" y="30" width="11" height="11" rx="3" fill="#10b981"/>
+<text x="741.8" y="39" class="chart-legend">v4-Frontier-Agent (V4-A)</text>
+<rect x="551.2" y="30" width="11" height="11" rx="3" fill="#f59e0b"/>
+<text x="566.2" y="39" class="chart-legend">Track V4-B (KL-SFT→RL)</text>
+<rect x="389.2" y="30" width="11" height="11" rx="3" fill="#38bdf8"/>
+<text x="404.2" y="39" class="chart-legend">v3-Unified (Phase 3)</text>
+<rect x="234.0" y="30" width="11" height="11" rx="3" fill="#64748b"/>
+<text x="249.0" y="39" class="chart-legend">Base Inkling-2-Mini</text>
+<line x1="58" y1="308.0" x2="916" y2="308.0" class="chart-grid"/>
+<text x="50" y="312.0" text-anchor="end" class="chart-axis">0%</text>
+<line x1="58" y1="245.5" x2="916" y2="245.5" class="chart-grid"/>
+<text x="50" y="249.5" text-anchor="end" class="chart-axis">25%</text>
+<line x1="58" y1="183.0" x2="916" y2="183.0" class="chart-grid"/>
+<text x="50" y="187.0" text-anchor="end" class="chart-axis">50%</text>
+<line x1="58" y1="120.5" x2="916" y2="120.5" class="chart-grid"/>
+<text x="50" y="124.5" text-anchor="end" class="chart-axis">75%</text>
+<line x1="58" y1="58.0" x2="916" y2="58.0" class="chart-grid"/>
+<text x="50" y="62.0" text-anchor="end" class="chart-axis">100%</text>
+<rect x="68.0" y="143.2" width="19.6" height="164.8" rx="3" fill="#64748b"><title>Real OSS SWE — Base Inkling-2-Mini: 65.9%</title></rect>
+<text x="77.8" y="139.2" text-anchor="middle" class="chart-val">65.9</text>
+<rect x="90.6" y="131.9" width="19.6" height="176.1" rx="3" fill="#38bdf8"><title>Real OSS SWE — v3-Unified (Phase 3): 70.5%</title></rect>
+<text x="100.3" y="127.9" text-anchor="middle" class="chart-val">70.5</text>
+<rect x="113.1" y="120.5" width="19.6" height="187.5" rx="3" fill="#f59e0b"><title>Real OSS SWE — Track V4-B (KL-SFT→RL): 75.0%</title></rect>
+<text x="122.9" y="116.5" text-anchor="middle" class="chart-val">75.0</text>
+<rect x="135.7" y="114.8" width="19.6" height="193.2" rx="3" fill="#10b981"><title>Real OSS SWE — v4-Frontier-Agent (V4-A): 77.3%</title></rect>
+<text x="145.5" y="110.8" text-anchor="middle" class="chart-val">77.3</text>
+<text x="111.6" y="330" text-anchor="middle" class="chart-cat">Real OSS SWE</text>
+<rect x="175.2" y="208.0" width="19.6" height="100.0" rx="3" fill="#64748b"><title>Hard SWE 8t — Base Inkling-2-Mini: 40.0%</title></rect>
+<text x="185.0" y="204.0" text-anchor="middle" class="chart-val">40.0</text>
+<rect x="197.8" y="126.8" width="19.6" height="181.2" rx="3" fill="#38bdf8"><title>Hard SWE 8t — v3-Unified (Phase 3): 72.5%</title></rect>
+<text x="207.6" y="122.8" text-anchor="middle" class="chart-val">72.5</text>
+<rect x="220.4" y="126.8" width="19.6" height="181.2" rx="3" fill="#f59e0b"><title>Hard SWE 8t — Track V4-B (KL-SFT→RL): 72.5%</title></rect>
+<text x="230.2" y="122.8" text-anchor="middle" class="chart-val">72.5</text>
+<rect x="242.9" y="120.5" width="19.6" height="187.5" rx="3" fill="#10b981"><title>Hard SWE 8t — v4-Frontier-Agent (V4-A): 75.0%</title></rect>
+<text x="252.7" y="116.5" text-anchor="middle" class="chart-val">75.0</text>
+<text x="218.9" y="330" text-anchor="middle" class="chart-cat">Hard SWE 8t</text>
+<rect x="282.5" y="224.7" width="19.6" height="83.3" rx="3" fill="#64748b"><title>Codeforces 4t — Base Inkling-2-Mini: 33.3%</title></rect>
+<text x="292.3" y="220.7" text-anchor="middle" class="chart-val">33.3</text>
+<rect x="305.1" y="166.3" width="19.6" height="141.7" rx="3" fill="#38bdf8"><title>Codeforces 4t — v3-Unified (Phase 3): 56.7%</title></rect>
+<text x="314.8" y="162.3" text-anchor="middle" class="chart-val">56.7</text>
+<rect x="327.6" y="158.0" width="19.6" height="150.0" rx="3" fill="#f59e0b"><title>Codeforces 4t — Track V4-B (KL-SFT→RL): 60.0%</title></rect>
+<text x="337.4" y="154.0" text-anchor="middle" class="chart-val">60.0</text>
+<rect x="350.2" y="158.0" width="19.6" height="150.0" rx="3" fill="#10b981"><title>Codeforces 4t — v4-Frontier-Agent (V4-A): 60.0%</title></rect>
+<text x="360.0" y="154.0" text-anchor="middle" class="chart-val">60.0</text>
+<text x="326.1" y="330" text-anchor="middle" class="chart-cat">Codeforces 4t</text>
+<rect x="389.8" y="224.7" width="19.6" height="83.3" rx="3" fill="#64748b"><title>Codeforces 1t — Base Inkling-2-Mini: 33.3%</title></rect>
+<text x="399.5" y="220.7" text-anchor="middle" class="chart-val">33.3</text>
+<rect x="412.3" y="208.0" width="19.6" height="100.0" rx="3" fill="#38bdf8"><title>Codeforces 1t — v3-Unified (Phase 3): 40.0%</title></rect>
+<text x="422.1" y="204.0" text-anchor="middle" class="chart-val">40.0</text>
+<rect x="434.9" y="174.7" width="19.6" height="133.3" rx="3" fill="#f59e0b"><title>Codeforces 1t — Track V4-B (KL-SFT→RL): 53.3%</title></rect>
+<text x="444.7" y="170.7" text-anchor="middle" class="chart-val">53.3</text>
+<rect x="457.4" y="183.0" width="19.6" height="125.0" rx="3" fill="#10b981"><title>Codeforces 1t — v4-Frontier-Agent (V4-A): 50.0%</title></rect>
+<text x="467.2" y="179.0" text-anchor="middle" class="chart-val">50.0</text>
+<text x="433.4" y="330" text-anchor="middle" class="chart-cat">Codeforces 1t</text>
+<rect x="497.0" y="293.0" width="19.6" height="15.0" rx="3" fill="#64748b"><title>Olympiad 8K — Base Inkling-2-Mini: 6.0%</title></rect>
+<text x="506.8" y="289.0" text-anchor="middle" class="chart-val">6.0</text>
+<rect x="519.6" y="253.0" width="19.6" height="55.0" rx="3" fill="#38bdf8"><title>Olympiad 8K — v3-Unified (Phase 3): 22.0%</title></rect>
+<text x="529.3" y="249.0" text-anchor="middle" class="chart-val">22.0</text>
+<rect x="542.1" y="238.0" width="19.6" height="70.0" rx="3" fill="#f59e0b"><title>Olympiad 8K — Track V4-B (KL-SFT→RL): 28.0%</title></rect>
+<text x="551.9" y="234.0" text-anchor="middle" class="chart-val">28.0</text>
+<rect x="564.7" y="213.0" width="19.6" height="95.0" rx="3" fill="#10b981"><title>Olympiad 8K — v4-Frontier-Agent (V4-A): 38.0%</title></rect>
+<text x="574.5" y="209.0" text-anchor="middle" class="chart-val">38.0</text>
+<text x="540.6" y="330" text-anchor="middle" class="chart-cat">Olympiad 8K</text>
+<rect x="604.2" y="95.5" width="19.6" height="212.5" rx="3" fill="#64748b"><title>IFEval Fast — Base Inkling-2-Mini: 85.0%</title></rect>
+<text x="614.0" y="91.5" text-anchor="middle" class="chart-val">85.0</text>
+<rect x="626.8" y="78.8" width="19.6" height="229.2" rx="3" fill="#38bdf8"><title>IFEval Fast — v3-Unified (Phase 3): 91.7%</title></rect>
+<text x="636.6" y="74.8" text-anchor="middle" class="chart-val">91.7</text>
+<rect x="649.4" y="108.0" width="19.6" height="200.0" rx="3" fill="#f59e0b"><title>IFEval Fast — Track V4-B (KL-SFT→RL): 80.0%</title></rect>
+<text x="659.2" y="104.0" text-anchor="middle" class="chart-val">80.0</text>
+<rect x="671.9" y="78.8" width="19.6" height="229.2" rx="3" fill="#10b981"><title>IFEval Fast — v4-Frontier-Agent (V4-A): 91.7%</title></rect>
+<text x="681.7" y="74.8" text-anchor="middle" class="chart-val">91.7</text>
+<text x="647.9" y="330" text-anchor="middle" class="chart-cat">IFEval Fast</text>
+<rect x="711.5" y="87.2" width="19.6" height="220.8" rx="3" fill="#64748b"><title>IFEval Low — Base Inkling-2-Mini: 88.3%</title></rect>
+<text x="721.3" y="83.2" text-anchor="middle" class="chart-val">88.3</text>
+<rect x="734.1" y="74.7" width="19.6" height="233.3" rx="3" fill="#38bdf8"><title>IFEval Low — v3-Unified (Phase 3): 93.3%</title></rect>
+<text x="743.8" y="70.7" text-anchor="middle" class="chart-val">93.3</text>
+<rect x="756.6" y="99.7" width="19.6" height="208.3" rx="3" fill="#f59e0b"><title>IFEval Low — Track V4-B (KL-SFT→RL): 83.3%</title></rect>
+<text x="766.4" y="95.7" text-anchor="middle" class="chart-val">83.3</text>
+<rect x="779.2" y="70.5" width="19.6" height="237.5" rx="3" fill="#10b981"><title>IFEval Low — v4-Frontier-Agent (V4-A): 95.0%</title></rect>
+<text x="789.0" y="66.5" text-anchor="middle" class="chart-val">95.0</text>
+<text x="755.1" y="330" text-anchor="middle" class="chart-cat">IFEval Low</text>
+<rect x="818.8" y="152.3" width="19.6" height="155.7" rx="3" fill="#64748b"><title>19-Bench Avg — Base Inkling-2-Mini: 62.3%</title></rect>
+<text x="828.5" y="148.3" text-anchor="middle" class="chart-val">62.3</text>
+<rect x="841.3" y="130.6" width="19.6" height="177.4" rx="3" fill="#38bdf8"><title>19-Bench Avg — v3-Unified (Phase 3): 71.0%</title></rect>
+<text x="851.1" y="126.6" text-anchor="middle" class="chart-val">71.0</text>
+<rect x="863.9" y="133.8" width="19.6" height="174.2" rx="3" fill="#f59e0b"><title>19-Bench Avg — Track V4-B (KL-SFT→RL): 69.7%</title></rect>
+<text x="873.7" y="129.8" text-anchor="middle" class="chart-val">69.7</text>
+<rect x="886.4" y="130.2" width="19.6" height="177.8" rx="3" fill="#10b981"><title>19-Bench Avg — v4-Frontier-Agent (V4-A): 71.1%</title></rect>
+<text x="896.2" y="126.2" text-anchor="middle" class="chart-val">71.1</text>
+<text x="862.4" y="330" text-anchor="middle" class="chart-cat">19-Bench Avg</text>
+</svg></div>
+  <div class="card"><svg viewBox="0 0 940 380" class="chart-svg" role="img" aria-label="Long-Horizon 16K / 32K High-Effort Scaling (effort=0.7): v3-Unified vs Track V4-B vs v4-Frontier-Agent">
+<text x="58" y="22" class="chart-title">Long-Horizon 16K / 32K High-Effort Scaling (effort=0.7): v3-Unified vs Track V4-B vs v4-Frontier-Agent</text>
+<rect x="774.4" y="30" width="11" height="11" rx="3" fill="#10b981"/>
+<text x="789.4" y="39" class="chart-legend">v4-Frontier-Agent</text>
+<rect x="680.4" y="30" width="11" height="11" rx="3" fill="#f59e0b"/>
+<text x="695.4" y="39" class="chart-legend">Track V4-B</text>
+<rect x="586.4" y="30" width="11" height="11" rx="3" fill="#38bdf8"/>
+<text x="601.4" y="39" class="chart-legend">v3-Unified</text>
+<line x1="58" y1="308.0" x2="916" y2="308.0" class="chart-grid"/>
+<text x="50" y="312.0" text-anchor="end" class="chart-axis">0%</text>
+<line x1="58" y1="245.5" x2="916" y2="245.5" class="chart-grid"/>
+<text x="50" y="249.5" text-anchor="end" class="chart-axis">25%</text>
+<line x1="58" y1="183.0" x2="916" y2="183.0" class="chart-grid"/>
+<text x="50" y="187.0" text-anchor="end" class="chart-axis">50%</text>
+<line x1="58" y1="120.5" x2="916" y2="120.5" class="chart-grid"/>
+<text x="50" y="124.5" text-anchor="end" class="chart-axis">75%</text>
+<line x1="58" y1="58.0" x2="916" y2="58.0" class="chart-grid"/>
+<text x="50" y="62.0" text-anchor="end" class="chart-axis">100%</text>
+<rect x="74.3" y="263.0" width="28.0" height="45.0" rx="3" fill="#38bdf8"><title>Olympiad Greedy — v3-Unified: 18.0%</title></rect>
+<text x="88.3" y="259.0" text-anchor="middle" class="chart-val">18.0</text>
+<rect x="105.3" y="233.0" width="28.0" height="75.0" rx="3" fill="#f59e0b"><title>Olympiad Greedy — Track V4-B: 30.0%</title></rect>
+<text x="119.3" y="229.0" text-anchor="middle" class="chart-val">30.0</text>
+<rect x="136.3" y="218.0" width="28.0" height="90.0" rx="3" fill="#10b981"><title>Olympiad Greedy — v4-Frontier-Agent: 36.0%</title></rect>
+<text x="150.3" y="214.0" text-anchor="middle" class="chart-val">36.0</text>
+<text x="119.3" y="330" text-anchor="middle" class="chart-cat">Olympiad Greedy</text>
+<rect x="196.9" y="225.5" width="28.0" height="82.5" rx="3" fill="#38bdf8"><title>Olympiad Mean@4 — v3-Unified: 33.0%</title></rect>
+<text x="210.9" y="221.5" text-anchor="middle" class="chart-val">33.0</text>
+<rect x="227.9" y="220.5" width="28.0" height="87.5" rx="3" fill="#f59e0b"><title>Olympiad Mean@4 — Track V4-B: 35.0%</title></rect>
+<text x="241.9" y="216.5" text-anchor="middle" class="chart-val">35.0</text>
+<rect x="258.9" y="201.8" width="28.0" height="106.2" rx="3" fill="#10b981"><title>Olympiad Mean@4 — v4-Frontier-Agent: 42.5%</title></rect>
+<text x="272.9" y="197.8" text-anchor="middle" class="chart-val">42.5</text>
+<text x="241.9" y="330" text-anchor="middle" class="chart-cat">Olympiad Mean@4</text>
+<rect x="319.4" y="178.0" width="28.0" height="130.0" rx="3" fill="#38bdf8"><title>Olympiad Pass@4 — v3-Unified: 52.0%</title></rect>
+<text x="333.4" y="174.0" text-anchor="middle" class="chart-val">52.0</text>
+<rect x="350.4" y="168.0" width="28.0" height="140.0" rx="3" fill="#f59e0b"><title>Olympiad Pass@4 — Track V4-B: 56.0%</title></rect>
+<text x="364.4" y="164.0" text-anchor="middle" class="chart-val">56.0</text>
+<rect x="381.4" y="148.0" width="28.0" height="160.0" rx="3" fill="#10b981"><title>Olympiad Pass@4 — v4-Frontier-Agent: 64.0%</title></rect>
+<text x="395.4" y="144.0" text-anchor="middle" class="chart-val">64.0</text>
+<text x="364.4" y="330" text-anchor="middle" class="chart-cat">Olympiad Pass@4</text>
+<rect x="442.0" y="133.0" width="28.0" height="175.0" rx="3" fill="#38bdf8"><title>AIME25 Greedy — v3-Unified: 70.0%</title></rect>
+<text x="456.0" y="129.0" text-anchor="middle" class="chart-val">70.0</text>
+<rect x="473.0" y="91.3" width="28.0" height="216.7" rx="3" fill="#f59e0b"><title>AIME25 Greedy — Track V4-B: 86.7%</title></rect>
+<text x="487.0" y="87.3" text-anchor="middle" class="chart-val">86.7</text>
+<rect x="504.0" y="99.7" width="28.0" height="208.3" rx="3" fill="#10b981"><title>AIME25 Greedy — v4-Frontier-Agent: 83.3%</title></rect>
+<text x="518.0" y="95.7" text-anchor="middle" class="chart-val">83.3</text>
+<text x="487.0" y="330" text-anchor="middle" class="chart-cat">AIME25 Greedy</text>
+<rect x="564.6" y="91.3" width="28.0" height="216.7" rx="3" fill="#38bdf8"><title>AIME25 Mean@4 — v3-Unified: 86.7%</title></rect>
+<text x="578.6" y="87.3" text-anchor="middle" class="chart-val">86.7</text>
+<rect x="595.6" y="91.3" width="28.0" height="216.7" rx="3" fill="#f59e0b"><title>AIME25 Mean@4 — Track V4-B: 86.7%</title></rect>
+<text x="609.6" y="87.3" text-anchor="middle" class="chart-val">86.7</text>
+<rect x="626.6" y="85.1" width="28.0" height="222.9" rx="3" fill="#10b981"><title>AIME25 Mean@4 — v4-Frontier-Agent: 89.2%</title></rect>
+<text x="640.6" y="81.1" text-anchor="middle" class="chart-val">89.2</text>
+<text x="609.6" y="330" text-anchor="middle" class="chart-cat">AIME25 Mean@4</text>
+<rect x="687.1" y="158.0" width="28.0" height="150.0" rx="3" fill="#38bdf8"><title>CF 1t 16K — v3-Unified: 60.0%</title></rect>
+<text x="701.1" y="154.0" text-anchor="middle" class="chart-val">60.0</text>
+<rect x="718.1" y="183.0" width="28.0" height="125.0" rx="3" fill="#f59e0b"><title>CF 1t 16K — Track V4-B: 50.0%</title></rect>
+<text x="732.1" y="179.0" text-anchor="middle" class="chart-val">50.0</text>
+<rect x="749.1" y="158.0" width="28.0" height="150.0" rx="3" fill="#10b981"><title>CF 1t 16K — v4-Frontier-Agent: 60.0%</title></rect>
+<text x="763.1" y="154.0" text-anchor="middle" class="chart-val">60.0</text>
+<text x="732.1" y="330" text-anchor="middle" class="chart-cat">CF 1t 16K</text>
+<rect x="809.7" y="175.7" width="28.0" height="132.3" rx="3" fill="#38bdf8"><title>7-Bench 16K Avg — v3-Unified: 52.9%</title></rect>
+<text x="823.7" y="171.7" text-anchor="middle" class="chart-val">52.9</text>
+<rect x="840.7" y="171.0" width="28.0" height="137.0" rx="3" fill="#f59e0b"><title>7-Bench 16K Avg — Track V4-B: 54.8%</title></rect>
+<text x="854.7" y="167.0" text-anchor="middle" class="chart-val">54.8</text>
+<rect x="871.7" y="163.4" width="28.0" height="144.6" rx="3" fill="#10b981"><title>7-Bench 16K Avg — v4-Frontier-Agent: 57.9%</title></rect>
+<text x="885.7" y="159.4" text-anchor="middle" class="chart-val">57.9</text>
+<text x="854.7" y="330" text-anchor="middle" class="chart-cat">7-Bench 16K Avg</text>
+</svg></div>
+
+  <div class="card">
+    <h2>Long-Horizon 16K / 32K High-Effort Scaling (<code>effort=0.7</code>, 7 Benchmarks)</h2>
+    <table>
+      <thead>
+        <tr><th>Benchmark</th><th class="num">v3-Unified</th><th class="num">Track V4-B</th><th class="num">v4-Frontier (V4-A)</th><th class="num">Δ v4 vs v3</th><th class="num">Trunc (v3 → v4)</th></tr>
+      </thead>
+      <tbody><tr><td>OlympiadBench Greedy (n=50, 16K, eff=0.7)</td><td class='num'>18.0%</td><td class='num'>30.0%</td><td class='num strong'>36.0%</td><td class='num pos'>+18.0pp</td><td class='num'>74.0% → 42.0%</td></tr><tr><td>AIME 2025 Greedy (n=30, 16K, eff=0.7)</td><td class='num'>70.0%</td><td class='num'>86.7%</td><td class='num strong'>83.3%</td><td class='num pos'>+13.3pp</td><td class='num'>23.3% → 6.7%</td></tr><tr><td>Minerva Math Greedy (n=50, 16K, eff=0.7)</td><td class='num'>46.0%</td><td class='num'>42.0%</td><td class='num strong'>44.0%</td><td class='num neg'>-2.0pp</td><td class='num'>0.0% → 0.0%</td></tr><tr><td>AIME 2025 Sampled Mean@4 (n=30, 16K, eff=0.7)</td><td class='num'>86.7%</td><td class='num'>86.7%</td><td class='num strong'>89.2%</td><td class='num pos'>+2.5pp</td><td class='num'>12.5% → 5.8%</td></tr><tr><td>OlympiadBench Sampled Mean@4 (n=50, 16K, eff=0.7)</td><td class='num'>33.0%</td><td class='num'>35.0%</td><td class='num strong'>42.5%</td><td class='num pos'>+9.5pp</td><td class='num'>53.0% → 21.5%</td></tr><tr><td>Codeforces 1-Turn (n=30, 16K, eff=0.7)</td><td class='num'>60.0%</td><td class='num'>50.0%</td><td class='num strong'>60.0%</td><td class='num neu'>0.0pp</td><td class='num'>33.3% → 30.0%</td></tr><tr><td>Codeforces Native 4-Turn (n=30, 32K, eff=0.7)</td><td class='num'>56.7%</td><td class='num'>53.3%</td><td class='num strong'>50.0%</td><td class='num neg'>-6.7pp</td><td class='num'>23.3% → 20.0%</td></tr><tr class='summary-row'><td>7-Benchmark 16K effort=0.7 Macro Avg</td><td class='num'>52.91%</td><td class='num'>54.81%</td><td class='num strong'>57.86%</td><td class='num pos'>+4.95pp</td><td class='num'>Trunc slashed</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Core 6-Axis Held-Out Cloud Evaluation (19 Benchmarks, 0% Overlap)</h2>
+    <table>
+      <thead>
+        <tr><th>Axis</th><th>Benchmark</th><th class="num">Base</th><th class="num">v3-Unified</th><th class="num">Track V4-B</th><th class="num">v4-Frontier (V4-A)</th><th class="num">Δ v4 vs v3</th><th class="num">Δ v4 vs Base</th></tr>
+      </thead>
+      <tbody><tr><td>Axis 0: Real OSS SWE</td><td>Real GitHub OSS SWE (n=44, 4 unseen repos, 14t)</td><td class='num'>65.9%</td><td class='num'>70.5%</td><td class='num'>75.0%</td><td class='num strong'>77.3%</td><td class='num pos'>+6.8pp</td><td class='num pos'>+11.4pp</td></tr><tr><td>Axis 1: Hard SWE</td><td>Hard Multi-File SWE (n=40, 4 unseen repos, 8t)</td><td class='num'>40.0%</td><td class='num'>72.5%</td><td class='num'>72.5%</td><td class='num strong'>75.0%</td><td class='num pos'>+2.5pp</td><td class='num pos'>+35.0pp</td></tr><tr><td>Axis 2: Native-Tool Code</td><td>LeetCode Native 4t (n=30, eff=0.2)</td><td class='num'>80.0%</td><td class='num'>83.3%</td><td class='num'>83.3%</td><td class='num strong'>80.0%</td><td class='num neg'>-3.3pp</td><td class='num pos'>0.0pp</td></tr><tr><td>Axis 2: Native-Tool Code</td><td>Codeforces Native 4t (n=30, eff=0.2)</td><td class='num'>33.3%</td><td class='num'>56.7%</td><td class='num'>60.0%</td><td class='num strong'>60.0%</td><td class='num pos'>+3.3pp</td><td class='num pos'>+26.7pp</td></tr><tr><td>Axis 2: Native-Tool Code</td><td>BigCodeBench-Hard Native 4t (n=40, eff=0.2)</td><td class='num'>25.0%</td><td class='num'>27.5%</td><td class='num'>27.5%</td><td class='num strong'>27.5%</td><td class='num neu'>0.0pp</td><td class='num pos'>+2.5pp</td></tr><tr><td>Axis 3: Single-Turn Code</td><td>HumanEval+ (n=50, eff=0.2)</td><td class='num'>92.0%</td><td class='num'>96.0%</td><td class='num'>96.0%</td><td class='num strong'>96.0%</td><td class='num neu'>0.0pp</td><td class='num pos'>+4.0pp</td></tr><tr><td>Axis 3: Single-Turn Code</td><td>HumanEval+ Fast (n=50, eff=0.0)</td><td class='num'>84.0%</td><td class='num'>96.0%</td><td class='num'>96.0%</td><td class='num strong'>94.0%</td><td class='num neg'>-2.0pp</td><td class='num pos'>+10.0pp</td></tr><tr><td>Axis 3: Single-Turn Code</td><td>LeetCode 1-Turn (n=30, eff=0.2)</td><td class='num'>63.3%</td><td class='num'>83.3%</td><td class='num'>73.3%</td><td class='num strong'>70.0%</td><td class='num neg'>-13.3pp</td><td class='num pos'>+6.7pp</td></tr><tr><td>Axis 3: Single-Turn Code</td><td>Codeforces 1-Turn (n=30, eff=0.2)</td><td class='num'>33.3%</td><td class='num'>40.0%</td><td class='num'>53.3%</td><td class='num strong'>50.0%</td><td class='num pos'>+10.0pp</td><td class='num pos'>+16.7pp</td></tr><tr><td>Axis 3: Single-Turn Code</td><td>BigCodeBench-Hard 1-Turn (n=40, eff=0.2)</td><td class='num'>20.0%</td><td class='num'>25.0%</td><td class='num'>22.5%</td><td class='num strong'>22.5%</td><td class='num neg'>-2.5pp</td><td class='num pos'>+2.5pp</td></tr><tr><td>Axis 4: Competition Math</td><td>AMC 2023 (n=50, eff=0.2, 8K)</td><td class='num'>92.0%</td><td class='num'>92.0%</td><td class='num'>90.0%</td><td class='num strong'>92.0%</td><td class='num neu'>0.0pp</td><td class='num pos'>0.0pp</td></tr><tr><td>Axis 4: Competition Math</td><td>AIME 2024 (n=30, eff=0.2, 8K)</td><td class='num'>86.7%</td><td class='num'>90.0%</td><td class='num'>93.3%</td><td class='num strong'>86.7%</td><td class='num neg'>-3.3pp</td><td class='num pos'>0.0pp</td></tr><tr><td>Axis 4: Competition Math</td><td>AIME 2025 (n=30, eff=0.2, 8K)</td><td class='num'>73.3%</td><td class='num'>83.3%</td><td class='num'>70.0%</td><td class='num strong'>73.3%</td><td class='num neg'>-10.0pp</td><td class='num pos'>0.0pp</td></tr><tr><td>Axis 4: Competition Math</td><td>AIME 2026 (n=30, eff=0.2, 8K)</td><td class='num'>76.7%</td><td class='num'>83.3%</td><td class='num'>73.3%</td><td class='num strong'>80.0%</td><td class='num neg'>-3.3pp</td><td class='num pos'>+3.3pp</td></tr><tr><td>Axis 4: Competition Math</td><td>Minerva Math (n=50, eff=0.2, 8K)</td><td class='num'>40.0%</td><td class='num'>42.0%</td><td class='num'>50.0%</td><td class='num strong'>44.0%</td><td class='num pos'>+2.0pp</td><td class='num pos'>+4.0pp</td></tr><tr><td>Axis 4: Competition Math</td><td>OlympiadBench (n=50, eff=0.2, 8K)</td><td class='num'>6.0%</td><td class='num'>22.0%</td><td class='num'>28.0%</td><td class='num strong'>38.0%</td><td class='num pos'>+16.0pp</td><td class='num pos'>+32.0pp</td></tr><tr><td>Axis 5: Fast Mode / Everyday</td><td>IFEval Fast (n=60, eff=0.0)</td><td class='num'>85.0%</td><td class='num'>91.7%</td><td class='num'>80.0%</td><td class='num strong'>91.7%</td><td class='num neu'>0.0pp</td><td class='num pos'>+6.7pp</td></tr><tr><td>Axis 5: Fast Mode / Everyday</td><td>IFEval Low (n=60, eff=0.2)</td><td class='num'>88.3%</td><td class='num'>93.3%</td><td class='num'>83.3%</td><td class='num strong'>95.0%</td><td class='num pos'>+1.7pp</td><td class='num pos'>+6.7pp</td></tr><tr><td>Axis 5: Fast Mode / Everyday</td><td>GSM8K Fast (n=60, eff=0.0)</td><td class='num'>98.3%</td><td class='num'>100.0%</td><td class='num'>96.7%</td><td class='num strong'>98.3%</td><td class='num neg'>-1.7pp</td><td class='num pos'>0.0pp</td></tr><tr class='summary-row'><td colspan='2'>19-Benchmark Core 6-Axis Macro Avg (+Real OSS SWE)</td><td class='num'>62.28%</td><td class='num'>70.97%</td><td class='num'>69.69%</td><td class='num strong'>71.12%</td><td class='num pos'>+0.15pp</td><td class='num pos'>+8.84pp</td></tr><tr class='summary-row'><td colspan='2'>26-Benchmark All-In Macro Avg (19 Core + 7 Long-Horizon 16K eff=0.7)</td><td class='num'>—</td><td class='num'>66.11%</td><td class='num'>65.69%</td><td class='num strong'>67.55%</td><td class='num pos'>+1.44pp</td><td class='num'>—</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card"><svg viewBox="0 0 940 380" class="chart-svg" role="img" aria-label="Local RTX 2080 (8 GB) Live Strata Benchmarks (6 Quality Suites Including Real Open-Source GitHub SWE)">
+<text x="58" y="22" class="chart-title">Local RTX 2080 (8 GB) Live Strata Benchmarks (6 Quality Suites Including Real Open-Source GitHub SWE)</text>
+<rect x="767.6" y="30" width="11" height="11" rx="3" fill="#10b981"/>
+<text x="782.6" y="39" class="chart-legend">v4 IQ3_XXS (.gguf)</text>
+<rect x="592.0" y="30" width="11" height="11" rx="3" fill="#f59e0b"/>
+<text x="607.0" y="39" class="chart-legend">v4 SQ-9-Fast (.strata)</text>
+<rect x="443.6" y="30" width="11" height="11" rx="3" fill="#38bdf8"/>
+<text x="458.6" y="39" class="chart-legend">v4 SQ-10 (.strata)</text>
+<rect x="336.0" y="30" width="11" height="11" rx="3" fill="#a78bfa"/>
+<text x="351.0" y="39" class="chart-legend">Qwen3.8 Q2_0</text>
+<rect x="235.2" y="30" width="11" height="11" rx="3" fill="#64748b"/>
+<text x="250.2" y="39" class="chart-legend">Stock SQ-10</text>
+<line x1="58" y1="308.0" x2="916" y2="308.0" class="chart-grid"/>
+<text x="50" y="312.0" text-anchor="end" class="chart-axis">0%</text>
+<line x1="58" y1="245.5" x2="916" y2="245.5" class="chart-grid"/>
+<text x="50" y="249.5" text-anchor="end" class="chart-axis">25%</text>
+<line x1="58" y1="183.0" x2="916" y2="183.0" class="chart-grid"/>
+<text x="50" y="187.0" text-anchor="end" class="chart-axis">50%</text>
+<line x1="58" y1="120.5" x2="916" y2="120.5" class="chart-grid"/>
+<text x="50" y="124.5" text-anchor="end" class="chart-axis">75%</text>
+<line x1="58" y1="58.0" x2="916" y2="58.0" class="chart-grid"/>
+<text x="50" y="62.0" text-anchor="end" class="chart-axis">100%</text>
+<rect x="68.0" y="183.0" width="18.1" height="125.0" rx="3" fill="#64748b"><title>GSM8K Fast — Stock SQ-10: 50.0%</title></rect>
+<text x="77.1" y="179.0" text-anchor="middle" class="chart-val">50.0</text>
+<rect x="89.1" y="58.0" width="18.1" height="250.0" rx="3" fill="#a78bfa"><title>GSM8K Fast — Qwen3.8 Q2_0: 100.0%</title></rect>
+<text x="98.2" y="54.0" text-anchor="middle" class="chart-val">100.0</text>
+<rect x="110.2" y="195.5" width="18.1" height="112.5" rx="3" fill="#38bdf8"><title>GSM8K Fast — v4 SQ-10 (.strata): 45.0%</title></rect>
+<text x="119.3" y="191.5" text-anchor="middle" class="chart-val">45.0</text>
+<rect x="131.3" y="133.0" width="18.1" height="175.0" rx="3" fill="#f59e0b"><title>GSM8K Fast — v4 SQ-9-Fast (.strata): 70.0%</title></rect>
+<text x="140.4" y="129.0" text-anchor="middle" class="chart-val">70.0</text>
+<rect x="152.5" y="170.5" width="18.1" height="137.5" rx="3" fill="#10b981"><title>GSM8K Fast — v4 IQ3_XXS (.gguf): 55.0%</title></rect>
+<text x="161.5" y="166.5" text-anchor="middle" class="chart-val">55.0</text>
+<text x="119.3" y="330" text-anchor="middle" class="chart-cat">GSM8K Fast</text>
+<rect x="190.6" y="158.0" width="18.1" height="150.0" rx="3" fill="#64748b"><title>IFEval Fast — Stock SQ-10: 60.0%</title></rect>
+<text x="199.6" y="154.0" text-anchor="middle" class="chart-val">60.0</text>
+<rect x="211.7" y="133.0" width="18.1" height="175.0" rx="3" fill="#a78bfa"><title>IFEval Fast — Qwen3.8 Q2_0: 70.0%</title></rect>
+<text x="220.7" y="129.0" text-anchor="middle" class="chart-val">70.0</text>
+<rect x="232.8" y="158.0" width="18.1" height="150.0" rx="3" fill="#38bdf8"><title>IFEval Fast — v4 SQ-10 (.strata): 60.0%</title></rect>
+<text x="241.9" y="154.0" text-anchor="middle" class="chart-val">60.0</text>
+<rect x="253.9" y="170.5" width="18.1" height="137.5" rx="3" fill="#f59e0b"><title>IFEval Fast — v4 SQ-9-Fast (.strata): 55.0%</title></rect>
+<text x="263.0" y="166.5" text-anchor="middle" class="chart-val">55.0</text>
+<rect x="275.0" y="108.0" width="18.1" height="200.0" rx="3" fill="#10b981"><title>IFEval Fast — v4 IQ3_XXS (.gguf): 80.0%</title></rect>
+<text x="284.1" y="104.0" text-anchor="middle" class="chart-val">80.0</text>
+<text x="241.9" y="330" text-anchor="middle" class="chart-cat">IFEval Fast</text>
+<rect x="313.1" y="74.7" width="18.1" height="233.3" rx="3" fill="#64748b"><title>HumanEval+ Fast — Stock SQ-10: 93.3%</title></rect>
+<text x="322.2" y="70.7" text-anchor="middle" class="chart-val">93.3</text>
+<rect x="334.3" y="58.0" width="18.1" height="250.0" rx="3" fill="#a78bfa"><title>HumanEval+ Fast — Qwen3.8 Q2_0: 100.0%</title></rect>
+<text x="343.3" y="54.0" text-anchor="middle" class="chart-val">100.0</text>
+<rect x="355.4" y="74.7" width="18.1" height="233.3" rx="3" fill="#38bdf8"><title>HumanEval+ Fast — v4 SQ-10 (.strata): 93.3%</title></rect>
+<text x="364.4" y="70.7" text-anchor="middle" class="chart-val">93.3</text>
+<rect x="376.5" y="74.7" width="18.1" height="233.3" rx="3" fill="#f59e0b"><title>HumanEval+ Fast — v4 SQ-9-Fast (.strata): 93.3%</title></rect>
+<text x="385.5" y="70.7" text-anchor="middle" class="chart-val">93.3</text>
+<rect x="397.6" y="74.7" width="18.1" height="233.3" rx="3" fill="#10b981"><title>HumanEval+ Fast — v4 IQ3_XXS (.gguf): 93.3%</title></rect>
+<text x="406.7" y="70.7" text-anchor="middle" class="chart-val">93.3</text>
+<text x="364.4" y="330" text-anchor="middle" class="chart-cat">HumanEval+ Fast</text>
+<rect x="435.7" y="78.8" width="18.1" height="229.2" rx="3" fill="#64748b"><title>AIME 24+26 Low — Stock SQ-10: 91.7%</title></rect>
+<text x="444.8" y="74.8" text-anchor="middle" class="chart-val">91.7</text>
+<rect x="456.8" y="58.0" width="18.1" height="250.0" rx="3" fill="#a78bfa"><title>AIME 24+26 Low — Qwen3.8 Q2_0: 100.0%</title></rect>
+<text x="465.9" y="54.0" text-anchor="middle" class="chart-val">100.0</text>
+<rect x="477.9" y="99.7" width="18.1" height="208.3" rx="3" fill="#38bdf8"><title>AIME 24+26 Low — v4 SQ-10 (.strata): 83.3%</title></rect>
+<text x="487.0" y="95.7" text-anchor="middle" class="chart-val">83.3</text>
+<rect x="499.1" y="99.7" width="18.1" height="208.3" rx="3" fill="#f59e0b"><title>AIME 24+26 Low — v4 SQ-9-Fast (.strata): 83.3%</title></rect>
+<text x="508.1" y="95.7" text-anchor="middle" class="chart-val">83.3</text>
+<rect x="520.2" y="78.8" width="18.1" height="229.2" rx="3" fill="#10b981"><title>AIME 24+26 Low — v4 IQ3_XXS (.gguf): 91.7%</title></rect>
+<text x="529.2" y="74.8" text-anchor="middle" class="chart-val">91.7</text>
+<text x="487.0" y="330" text-anchor="middle" class="chart-cat">AIME 24+26 Low</text>
+<rect x="558.3" y="245.5" width="18.1" height="62.5" rx="3" fill="#64748b"><title>SWE-Hard 8t — Stock SQ-10: 25.0%</title></rect>
+<text x="567.3" y="241.5" text-anchor="middle" class="chart-val">25.0</text>
+<rect x="579.4" y="276.8" width="18.1" height="31.2" rx="3" fill="#a78bfa"><title>SWE-Hard 8t — Qwen3.8 Q2_0: 12.5%</title></rect>
+<text x="588.5" y="272.8" text-anchor="middle" class="chart-val">12.5</text>
+<rect x="600.5" y="183.0" width="18.1" height="125.0" rx="3" fill="#38bdf8"><title>SWE-Hard 8t — v4 SQ-10 (.strata): 50.0%</title></rect>
+<text x="609.6" y="179.0" text-anchor="middle" class="chart-val">50.0</text>
+<rect x="621.6" y="214.2" width="18.1" height="93.8" rx="3" fill="#f59e0b"><title>SWE-Hard 8t — v4 SQ-9-Fast (.strata): 37.5%</title></rect>
+<text x="630.7" y="210.2" text-anchor="middle" class="chart-val">37.5</text>
+<rect x="642.7" y="151.8" width="18.1" height="156.2" rx="3" fill="#10b981"><title>SWE-Hard 8t — v4 IQ3_XXS (.gguf): 62.5%</title></rect>
+<text x="651.8" y="147.8" text-anchor="middle" class="chart-val">62.5</text>
+<text x="609.6" y="330" text-anchor="middle" class="chart-cat">SWE-Hard 8t</text>
+<rect x="680.9" y="245.5" width="18.1" height="62.5" rx="3" fill="#64748b"><title>Real OSS SWE 12t — Stock SQ-10: 25.0%</title></rect>
+<text x="689.9" y="241.5" text-anchor="middle" class="chart-val">25.0</text>
+<rect x="702.0" y="183.0" width="18.1" height="125.0" rx="3" fill="#a78bfa"><title>Real OSS SWE 12t — Qwen3.8 Q2_0: 50.0%</title></rect>
+<text x="711.0" y="179.0" text-anchor="middle" class="chart-val">50.0</text>
+<rect x="723.1" y="151.8" width="18.1" height="156.2" rx="3" fill="#38bdf8"><title>Real OSS SWE 12t — v4 SQ-10 (.strata): 62.5%</title></rect>
+<text x="732.1" y="147.8" text-anchor="middle" class="chart-val">62.5</text>
+<rect x="744.2" y="183.0" width="18.1" height="125.0" rx="3" fill="#f59e0b"><title>Real OSS SWE 12t — v4 SQ-9-Fast (.strata): 50.0%</title></rect>
+<text x="753.3" y="179.0" text-anchor="middle" class="chart-val">50.0</text>
+<rect x="765.3" y="151.8" width="18.1" height="156.2" rx="3" fill="#10b981"><title>Real OSS SWE 12t — v4 IQ3_XXS (.gguf): 62.5%</title></rect>
+<text x="774.4" y="147.8" text-anchor="middle" class="chart-val">62.5</text>
+<text x="732.1" y="330" text-anchor="middle" class="chart-cat">Real OSS SWE 12t</text>
+<rect x="803.4" y="164.2" width="18.1" height="143.8" rx="3" fill="#64748b"><title>6-Suite Avg — Stock SQ-10: 57.5%</title></rect>
+<text x="812.5" y="160.2" text-anchor="middle" class="chart-val">57.5</text>
+<rect x="824.5" y="127.8" width="18.1" height="180.2" rx="3" fill="#a78bfa"><title>6-Suite Avg — Qwen3.8 Q2_0: 72.1%</title></rect>
+<text x="833.6" y="123.8" text-anchor="middle" class="chart-val">72.1</text>
+<rect x="845.7" y="143.8" width="18.1" height="164.2" rx="3" fill="#38bdf8"><title>6-Suite Avg — v4 SQ-10 (.strata): 65.7%</title></rect>
+<text x="854.7" y="139.8" text-anchor="middle" class="chart-val">65.7</text>
+<rect x="866.8" y="145.9" width="18.1" height="162.1" rx="3" fill="#f59e0b"><title>6-Suite Avg — v4 SQ-9-Fast (.strata): 64.9%</title></rect>
+<text x="875.8" y="141.9" text-anchor="middle" class="chart-val">64.9</text>
+<rect x="887.9" y="122.6" width="18.1" height="185.4" rx="3" fill="#10b981"><title>6-Suite Avg — v4 IQ3_XXS (.gguf): 74.2%</title></rect>
+<text x="896.9" y="118.6" text-anchor="middle" class="chart-val">74.2</text>
+<text x="854.7" y="330" text-anchor="middle" class="chart-cat">6-Suite Avg</text>
+</svg></div>
+
+  <div class="card">
+    <h2>Local RTX 2080 (8 GB) <code>strata-inkling 0.1.69</code> Live Head-to-Head Benchmarks</h2>
+    <table>
+      <thead>
+        <tr><th>Local Model</th><th class="num">tok/s</th><th class="num">2K TTFT</th><th class="num">GSM8K Fast</th><th class="num">IFEval Fast</th><th class="num">HumanEval+ Fast</th><th class="num">AIME Low</th><th class="num">SWE-Hard 8t</th><th class="num">Real OSS SWE 12t</th><th class="num">6-Suite Avg</th></tr>
+      </thead>
+      <tbody><tr><td>Stock Inkling-2-Mini SQ-10 (.strata, 10.5 GB)</td><td class='num'>21.1</td><td class='num'>4.39s</td><td class='num'>50.0%</td><td class='num'>60.0%</td><td class='num'>93.3%</td><td class='num'>91.7%</td><td class='num'>25.0% (2/8)</td><td class='num strong'>25.0% (2/8)</td><td class='num strong'>57.5%</td></tr><tr><td>Local Qwen3.8-Flash-Next Q2_0 (.gguf)</td><td class='num'>39.6</td><td class='num'>3.59s</td><td class='num'>100.0%</td><td class='num'>70.0%</td><td class='num'>100.0%</td><td class='num'>100.0%</td><td class='num'>12.5% (1/8)</td><td class='num strong'>50.0% (4/8)</td><td class='num strong'>72.1%</td></tr><tr><td>Inkling-2-Mini-v3-Unified IQ3_XXS (.gguf, 12.7 GB)</td><td class='num'>16.1</td><td class='num'>18.04s</td><td class='num'>75.0%</td><td class='num'>65.0%</td><td class='num'>93.3%</td><td class='num'>100.0%</td><td class='num'>62.5% (5/8)</td><td class='num strong'>62.5% (5/8)</td><td class='num strong'>76.4%</td></tr><tr class='highlight-row'><td>Inkling-2-Mini-v4-Frontier SQ-10 (.strata, 10.5 GB, Native)</td><td class='num'>23.3</td><td class='num'>3.90s</td><td class='num'>45.0%</td><td class='num'>60.0%</td><td class='num'>93.3%</td><td class='num'>83.3%</td><td class='num'>50.0% (4/8)</td><td class='num strong'>62.5% (5/8)</td><td class='num strong'>65.7%</td></tr><tr class='highlight-row'><td>Inkling-2-Mini-v4-Frontier SQ-9-Fast (.strata, 8.95 GB, Max tok/s)</td><td class='num'>28.1</td><td class='num'>3.89s</td><td class='num'>70.0%</td><td class='num'>55.0%</td><td class='num'>93.3%</td><td class='num'>83.3%</td><td class='num'>37.5% (3/8)</td><td class='num strong'>50.0% (4/8)</td><td class='num strong'>64.9%</td></tr><tr class='highlight-row'><td>Inkling-2-Mini-v4-Frontier IQ3_XXS (.gguf, 12.7 GB, Max Quality)</td><td class='num'>16.8</td><td class='num'>17.90s</td><td class='num'>55.0%</td><td class='num'>80.0%</td><td class='num'>93.3%</td><td class='num'>91.7%</td><td class='num'>62.5% (5/8)</td><td class='num strong'>62.5% (5/8)</td><td class='num strong'>74.2%</td></tr><tr class='highlight-row'><td>Inkling-2-Mini-v4-Frontier LoopCore-UD (.gguf, 11.6 GB)</td><td class='num'>14.8</td><td class='num'>16.27s</td><td class='num'>55.0%</td><td class='num'>65.0%</td><td class='num'>93.3%</td><td class='num'>91.7%</td><td class='num'>62.5% (5/8)</td><td class='num strong'>62.5% (5/8)</td><td class='num strong'>71.7%</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h2>Key Engineering &amp; Scientific Findings</h2>
+      <ul>
+        <li><b>16K / 32K High-Effort Calibration:</b> Training with 40% <code>effort=0.7</code> + <code>length_bonus=0.05</code> eliminated greedy truncation spirals (Olympiad 16K trunc 74% → 42%, greedy acc 18% → 36%; AIME25 16K greedy 70% → 83.3%).</li>
+        <li><b>Real-World OSS SWE Transfer:</b> Training across 240 real GitHub tasks (8 repos) boosted held-out unseen repos (<code>pygments</code>, <code>marshmallow</code>, <code>tenacity</code>, <code>iniconfig</code>) to <b>77.3%</b> while simultaneously lifting synthetic Hard SWE to <b>75.0%</b>.</li>
+        <li><b>On-Policy RL vs Synthesis KL-SFT→RL:</b> Track V4-A (pure on-policy 16K RL) preserved <b>91.7%</b> Fast IFEval &amp; <b>95.0%</b> Low IFEval, whereas Track V4-B's SFT warm-start traded -11.7pp on IFEval for niche peaks (AIME24 93.3%, Minerva 50%).</li>
+        <li><b>Native <code>.strata</code> SQ-10 &amp; SQ-9-Fast Speedup:</b> Stock-GPTQ-anchored unbiased LoRA packing (<code>src/export_strata_sq10.py</code>) fits <b>1,469</b> (<code>SQ-10</code>) to <b>1,789</b> (<code>SQ-9-Fast</code>) VRAM experts on 8 GB RTX 2080 — cutting 2.3K TTFT <b>4.6×</b> (3.9s vs 17.9s) and reaching <b>28.1–42.7 tok/s</b> live decode while solving <b>62.5%</b> Live Real-OSS SWE (<code>SQ-10</code>, 2.5× Stock SQ-10).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>One-Click RTX 2080 Launchers</h2>
+      <pre># Primary daily driver — Native SQ-10 (.strata, 10.47 GB, 3.9s TTFT, 23–33 tok/s):
+~/.local/share/strata/install/run-inkling-2-mini-v4-sq10.sh
+
+# Max tok/s Turbo — Native SQ-9-Fast (.strata, 8.95 GB, 0.47s short TTFT, 28–43 tok/s):
+~/.local/share/strata/install/run-inkling-2-mini-v4-sq9-fast.sh
+
+# Max-quality GGUF backup (12.66 GB IQ3_XXS + DSpark, 74.2% 6-suite avg):
+~/.local/share/strata/install/run-inkling-2-mini-v4-iq3.sh
+
+# Run full unit test suite:
+pytest -q tests/test_framework.py tests/test_phase3.py tests/test_phase4.py</pre>
+    </div>
+  </div>
+</div>
+</body>
+</html>

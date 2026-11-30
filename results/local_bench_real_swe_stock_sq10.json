@@ -1,0 +1,91 @@
+{
+  "label": "stock_sq10_real_swe",
+  "model": "inkling-2-mini-sq-10",
+  "mode": "inkling",
+  "boot_seconds": 37.53,
+  "suites": {
+    "real_swe_local": {
+      "benchmark": "real_swe_local_12t",
+      "n": 8,
+      "effort": "low",
+      "max_turns": 12,
+      "mean_acc": 0.25,
+      "passed": 2,
+      "avg_turns": 11.5,
+      "avg_tokens": 1094.0,
+      "tool_valid_rate": 1.0,
+      "elapsed_s": 542.1,
+      "per_task": [
+        {
+          "task_id": "realswe_jd__tenacity.0d40e76f.func_basic__j7089mgp",
+          "repo": "swesmith/jd__tenacity.0d40e76f",
+          "ok": false,
+          "turns": 12,
+          "tokens": 961,
+          "changed_files": []
+        },
+        {
+          "task_id": "realswe_jd__tenacity.0d40e76f.func_pm_ctrl_invert_if__tv8qotg5",
+          "repo": "swesmith/jd__tenacity.0d40e76f",
+          "ok": false,
+          "turns": 12,
+          "tokens": 1285,
+          "changed_files": []
+        },
+        {
+          "task_id": "realswe_marshmallow-code__marshmallow.9716fc62.func_pm_class_rm_base__4h81f9zy",
+          "repo": "swesmith/marshmallow-code__marshmallow.9716fc62",
+          "ok": true,
+          "turns": 12,
+          "tokens": 955,
+          "changed_files": [
+            "src/marshmallow/validate.py"
+          ]
+        },
+        {
+          "task_id": "realswe_marshmallow-code__marshmallow.9716fc62.lm_rewrite__h1q0va1t",
+          "repo": "swesmith/marshmallow-code__marshmallow.9716fc62",
+          "ok": false,
+          "turns": 12,
+          "tokens": 702,
+          "changed_files": []
+        },
+        {
+          "task_id": "realswe_pygments__pygments.27649ebb.combine_file__6e2yk5cv",
+          "repo": "swesmith/pygments__pygments.27649ebb",
+          "ok": false,
+          "turns": 12,
+          "tokens": 1723,
+          "changed_files": []
+        },
+        {
+          "task_id": "realswe_pygments__pygments.27649ebb.combine_file__ri3t8o53",
+          "repo": "swesmith/pygments__pygments.27649ebb",
+          "ok": false,
+          "turns": 12,
+          "tokens": 1000,
+          "changed_files": []
+        },
+        {
+          "task_id": "realswe_pytest-dev__iniconfig.16793ead.lm_rewrite__7iv595zn",
+          "repo": "swesmith/pytest-dev__iniconfig.16793ead",
+          "ok": false,
+          "turns": 12,
+          "tokens": 1602,
+          "changed_files": []
+        },
+        {
+          "task_id": "realswe_pytest-dev__iniconfig.16793ead.func_basic__4p5vyz64",
+          "repo": "swesmith/pytest-dev__iniconfig.16793ead",
+          "ok": true,
+          "turns": 8,
+          "tokens": 524,
+          "changed_files": [
+            "src/iniconfig/__init__.py"
+          ]
+        }
+      ]
+    }
+  },
+  "overall_quality_avg": 0.25
+}

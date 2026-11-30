@@ -971,11 +971,19 @@ class NativeToolCodingEnv:
             if is_io
             else "Write the complete Python 3 implementation (including all required imports and function/class definitions) in `solution.py`."
         )
+        is_bcb = "bigcodebench" in str(task.get("source") or task.get("task_id") or "").lower()
+        lib_note = (
+            "   For library/API tasks, inspect installed library signatures/behavior with `run_shell` "
+            "(e.g. `python -c \"import inspect, ...\"`) and carefully verify return types, column names, plot/file outputs, and edge cases.\n"
+            if is_bcb
+            else ""
+        )
         prompt = (
             f"{problem}\n\n"
             "You have native coding tools: `write_file`, `edit_file`, and `run_shell`.\n"
             f"1. {io_note}\n"
-            "2. Use `run_shell` (e.g. `python -c ...` or `python solution.py`) to test edge cases and verify correctness.\n"
+            "2. Use `run_shell` (e.g. `python -c ...` or `python solution.py`) to test edge cases, inspect tracebacks, and verify correctness.\n"
+            f"{lib_note}"
             "3. When your solution in `solution.py` is verified and ready for final grading, reply briefly in text without calling any tool."
         )
         return [{"role": "user", "content": prompt}]

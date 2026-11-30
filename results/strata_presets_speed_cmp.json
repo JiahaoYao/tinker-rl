@@ -1,0 +1,56 @@
+[
+  {
+    "label": "SQ-10",
+    "size_gb": 10.472,
+    "vram_experts": 1469,
+    "cpu_lane_ms": 34.8,
+    "plain": {
+      "code": 25.9,
+      "code_pf_ms": 44.1,
+      "chat": 20.21,
+      "chat_pf_ms": 742.4
+    },
+    "dspark": {
+      "code": 33.19,
+      "code_pf_ms": 49.9,
+      "chat": 18.2,
+      "chat_pf_ms": 673.7
+    }
+  },
+  {
+    "label": "SQ-9-Fast",
+    "size_gb": 8.953,
+    "vram_experts": 1789,
+    "cpu_lane_ms": 31.4,
+    "plain": {
+      "code": 29.05,
+      "code_pf_ms": 38.6,
+      "chat": 24.64,
+      "chat_pf_ms": 475.2
+    },
+    "dspark": {
+      "code": 42.65,
+      "code_pf_ms": 50.5,
+      "chat": 19.55,
+      "chat_pf_ms": 469.7
+    }
+  },
+  {
+    "label": "SQ-8-Turbo",
+    "size_gb": 8.613,
+    "vram_experts": 1918,
+    "cpu_lane_ms": 22.7,
+    "plain": {
+      "code": 30.66,
+      "code_pf_ms": 35.7,
+      "chat": 23.87,
+      "chat_pf_ms": 446.2
+    },
+    "dspark": {
+      "code": 46.97,
+      "code_pf_ms": 41.6,
+      "chat": 21.24,
+      "chat_pf_ms": 431.1
+    }
+  }
+]

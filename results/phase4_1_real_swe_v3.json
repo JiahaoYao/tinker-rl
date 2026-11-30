@@ -1,0 +1,20 @@
+{
+  "label": "v3_unified_real_swe_44",
+  "model_path": "tinker://30fd0b74-fa73-5f88-8166-8333db24da86:train:0/sampler_weights/phase3_p3a_full_agentic_s100_best_s50",
+  "benchmarks": {
+    "real_swe_heldout": {
+      "benchmark": "real_swe_heldout",
+      "n": 44,
+      "effort": 0.2,
+      "max_turns": 14,
+      "mean_acc": 0.7045,
+      "avg_tokens": 1589.7,
+      "avg_turns": 9.95,
+      "truncated_rate": 0.0455,
+      "elapsed_s": 212.4,
+      "tool_valid_rate": 0.9389
+    }
+  },
+  "real_swe_acc": 0.7045,
+  "total_elapsed_s": 214.7
+}

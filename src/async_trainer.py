@@ -38,6 +38,7 @@ from env import MathSingleTurnEnv, Trajectory, run_episode, sample_group
 from eval_code import evaluate_code_benchmark
 from eval_math import DEFAULT_MODEL, evaluate_benchmark
 from ifeval_env import IFEvalEnv, load_ifeval_tasks
+from real_swe_env import RealRepoSWEEnv, load_real_swe_tasks
 from rsc_losses import register_rsc_loss
 from swe_env import MultiFileSWEEnv, load_swe_tasks
 from unified_env import UnifiedMultiDomainEnv, load_unified_tasks
@@ -182,7 +183,7 @@ class AsyncTinkerRLTrainer:
         self.effort_probs = parse_effort_probs(getattr(args, "effort_probs", None))
         self._effort_rng = random.Random(args.seed + 777)
         self.is_coding_env = args.env in ("coding", "agentic_coding", "native_coding")
-        self.is_multi_turn = args.env in ("agentic_python", "agentic_coding", "native_coding", "swe_agent", "unified")
+        self.is_multi_turn = args.env in ("agentic_python", "agentic_coding", "native_coding", "swe_agent", "real_swe", "unified")
 
         if args.env == "agentic_python":
             self.env: Any = AgenticMathPythonEnv(max_turns=args.max_turns)
@@ -194,12 +195,15 @@ class AsyncTinkerRLTrainer:
             self.env = NativeToolCodingEnv(max_turns=args.max_turns)
         elif args.env == "swe_agent":
             self.env = MultiFileSWEEnv(max_turns=args.max_turns)
+        elif args.env == "real_swe":
+            self.env = RealRepoSWEEnv(max_turns=getattr(args, "real_swe_max_turns", args.max_turns))
         elif args.env == "ifeval":
             self.env = IFEvalEnv()
         elif args.env == "unified":
             self.env = UnifiedMultiDomainEnv(
-                code_agentic_max_turns=min(args.max_turns, 5),
-                swe_max_turns=args.max_turns,
+                code_agentic_max_turns=getattr(args, "code_agentic_max_turns", min(args.max_turns, 6)),
+                swe_max_turns=min(args.max_turns, 8),
+                real_swe_max_turns=getattr(args, "real_swe_max_turns", max(args.max_turns, 12)),
             )
         else:
             self.env = MathSingleTurnEnv(max_tokens=args.max_tokens)
@@ -214,6 +218,9 @@ class AsyncTinkerRLTrainer:
             if not swe_file.exists():
                 swe_file = Path(args.train_datasets[0])
             tasks = load_swe_tasks(swe_file)
+        elif args.env == "real_swe":
+            rs_file = Path(getattr(args, "real_swe_train_path", "") or args.train_datasets[0])
+            tasks = load_real_swe_tasks(rs_file)
         elif args.env == "ifeval":
             if_file = Path(args.train_dir) / f"{args.train_datasets[0]}.jsonl"
             if not if_file.exists():
@@ -228,6 +235,7 @@ class AsyncTinkerRLTrainer:
                 code_single_datasets=getattr(args, "code_single_datasets", None) or None,
                 code_agentic_datasets=getattr(args, "code_agentic_datasets", None) or None,
                 swe_path=Path(getattr(args, "swe_train_path", "")) if getattr(args, "swe_train_path", None) else None,
+                real_swe_path=Path(getattr(args, "real_swe_train_path", "")) if getattr(args, "real_swe_train_path", None) else None,
                 ifeval_path=Path(getattr(args, "ifeval_train_path", "")) if getattr(args, "ifeval_train_path", None) else None,
             )
         else:
@@ -327,12 +335,21 @@ class AsyncTinkerRLTrainer:
 
             self.total_groups_sampled += 1
             if trajs:
-                rewards = [t.reward for t in trajs]
-                await self.curriculum.record_outcome(task, rewards)
-                grp_raw_r = sum(rewards) / len(rewards)
+                raw_rewards = [t.reward for t in trajs]
+                await self.curriculum.record_outcome(task, raw_rewards)
+                grp_raw_r = sum(raw_rewards) / len(raw_rewards)
                 self.recent_unfiltered_rewards.append(grp_raw_r)
                 if len(self.recent_unfiltered_rewards) > 64:
                     self.recent_unfiltered_rewards = self.recent_unfiltered_rewards[-64:]
+
+                # Optional mild length-efficiency bonus on correct rollouts (preserves strict correctness dominance)
+                len_bonus = float(getattr(self.args, "length_bonus", 0.0) or 0.0)
+                if len_bonus > 0.0 and any(t.is_correct for t in trajs) and not all(t.is_correct for t in trajs):
+                    budget = float(max(1, getattr(self.args, "max_total_tokens", self.args.max_tokens)))
+                    for t in trajs:
+                        if t.is_correct:
+                            eff_frac = max(0.0, 1.0 - float(t.total_sampled_tokens) / budget)
+                            t.reward = float(t.reward) + len_bonus * eff_frac
 
             advs = compute_group_advantages(trajs, normalize_std=self.algo.normalize_std)
             if advs is None:
@@ -419,12 +436,24 @@ class AsyncTinkerRLTrainer:
                     if swe_p.is_file():
                         swe_tasks = load_swe_tasks(swe_p)[: min(self.args.eval_limit, 25)]
                         s = await self._eval_generic_env(
-                            sampler, MultiFileSWEEnv(max_turns=self.args.max_turns), swe_tasks,
+                            sampler, MultiFileSWEEnv(max_turns=min(self.args.max_turns, 8)), swe_tasks,
                             name="swe_agent", effort=self.args.effort, max_tokens=2048,
-                            max_turns=self.args.max_turns, concurrency=min(self.args.eval_concurrency, 8),
+                            max_turns=min(self.args.max_turns, 8), concurrency=min(self.args.eval_concurrency, 8),
                         )
                         summaries.append(s)
                         print(f"  [EVAL step={step}] swe_agent: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}, turns={s['avg_turns']:.2f}")
+                elif bench == "real_swe":
+                    rs_p = Path(getattr(self.args, "real_swe_eval_path", None) or "/home/jimmy/Documents/Github/tinker-math-rl/data/swe/test_real_swe.jsonl")
+                    if rs_p.is_file():
+                        rs_turns = getattr(self.args, "real_swe_max_turns", 14)
+                        rs_tasks = load_real_swe_tasks(rs_p)[: min(self.args.eval_limit, 24)]
+                        s = await self._eval_generic_env(
+                            sampler, RealRepoSWEEnv(max_turns=rs_turns), rs_tasks,
+                            name="real_swe", effort=self.args.effort, max_tokens=2048,
+                            max_turns=rs_turns, concurrency=min(self.args.eval_concurrency, 8),
+                        )
+                        summaries.append(s)
+                        print(f"  [EVAL step={step}] real_swe: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}, turns={s['avg_turns']:.2f}")
                 elif bench == "ifeval":
                     if_p = Path(getattr(self.args, "ifeval_eval_path", None) or "/home/jimmy/Documents/Github/tinker-math-rl/data/ifeval/test_ifeval.jsonl")
                     if if_p.is_file():
@@ -455,11 +484,12 @@ class AsyncTinkerRLTrainer:
                     if not c_path.exists():
                         c_path = code_eval_dir.parent / f"test_{base_b}.jsonl"
                     if c_path.is_file():
-                        c_tasks = load_code_tasks(c_path.parent, [c_path.stem])[: min(self.args.eval_limit, 20)]
+                        c_tasks = load_code_tasks(c_path.parent, [c_path.stem])[: min(self.args.eval_limit, 24)]
+                        nt = getattr(self.args, "code_agentic_max_turns", 5)
                         s = await self._eval_generic_env(
-                            sampler, NativeToolCodingEnv(max_turns=4), c_tasks,
-                            name=bench, effort=self.args.effort, max_tokens=2048,
-                            max_turns=4, concurrency=min(self.args.eval_concurrency, 8),
+                            sampler, NativeToolCodingEnv(max_turns=nt), c_tasks,
+                            name=bench, effort=self.args.effort, max_tokens=4096,
+                            max_turns=nt, concurrency=min(self.args.eval_concurrency, 8),
                         )
                         summaries.append(s)
                         print(f"  [EVAL step={step}] {bench}: acc={s['mean_acc']*100:.1f}%, avg_tok={s['avg_tokens']:.0f}, turns={s['avg_turns']:.2f}")
@@ -838,11 +868,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--topk-aux", type=int, default=4)
     p.add_argument(
         "--env",
-        choices=["math", "agentic_python", "coding", "agentic_coding", "native_coding", "swe_agent", "ifeval", "unified"],
+        choices=["math", "agentic_python", "coding", "agentic_coding", "native_coding", "swe_agent", "real_swe", "ifeval", "unified"],
         default="math",
     )
     p.add_argument("--max-turns", type=int, default=4)
+    p.add_argument("--code-agentic-max-turns", type=int, default=6)
+    p.add_argument("--real-swe-max-turns", type=int, default=14)
     p.add_argument("--max-total-tokens", type=int, default=24576, help="Total multi-turn context budget guard.")
+    p.add_argument("--length-bonus", type=float, default=0.0, help="Optional mild efficiency bonus on correct rollouts (e.g. 0.05).")
     p.add_argument(
         "--effort-probs",
         default=None,
@@ -855,6 +888,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Auto-prune older intermediate best_s* sampler checkpoints via Tinker RestClient, keeping last N.",
     )
     p.add_argument("--swe-train-path", default=None, help="Optional SWE JSONL path for unified env.")
+    p.add_argument("--real-swe-train-path", default=None, help="Optional Real-World OSS SWE JSONL path for unified env.")
     p.add_argument("--ifeval-train-path", default=None, help="Optional IFEval JSONL path for unified env.")
     p.add_argument("--code-dir", default=None, help="Optional code train dir for unified env.")
     p.add_argument("--code-single-datasets", nargs="*", default=None, help="Code single-turn datasets for unified env.")
@@ -865,6 +899,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional JSON/YAML dict mapping unified domains to sampling weights.",
     )
     p.add_argument("--swe-eval-path", default=None, help="Optional held-out SWE JSONL path for unified periodic eval.")
+    p.add_argument("--real-swe-eval-path", default=None, help="Optional held-out Real-World OSS SWE JSONL path for unified periodic eval.")
     p.add_argument("--ifeval-eval-path", default=None, help="Optional held-out IFEval JSONL path for unified periodic eval.")
     p.add_argument("--code-eval-dir", default="/home/jimmy/Documents/Github/tinker-math-rl/data/code/test")
 

@@ -1,5 +1,8 @@
 # Tinker Math & Agentic Async RL (`tinker-math-rl`)
 
+> **Latest State (`2026-11-29`, Phase 4 Champion `Inkling-2-Mini-v4-Frontier-Agent` + Local RTX 2080 Strata `0.1.71` + `DFlash2` `32K` Deployment):**
+> See **[AGENTS.md](AGENTS.md)** (operational handbook, golden commands, local Strata/`llm-gateway` setup & gotchas) and **[MEMORY.md](MEMORY.md)** (champion Tinker URIs, full 26-benchmark cloud & local RTX 2080 scoreboards, empirical lessons, and Phase 5 roadmap).
+
 A modular, reusable **Asynchronous RL & Agentic Post-Training** framework built on top of **Thinking Machines Lab's Tinker SDK (`v0.40.0`)** and **`tml-renderers` (`Inkling2`)**, tested on the free **`thinkingmachines/Inkling-2-Mini:peft:65536:free`** model ($0.00).
 
 Supports both **Tinker's native RL losses** (`grpo`, `ppo`, `cispo`, `gspo`, `stable_reinforce`) and **our own custom Score Centering / Regularized Score Centering (RSC) losses** (`sc`, `sc_tis`, `rsc`, `rsc_tis`, `custom_stable_reinforce`) built with `topk_sample_logprobs` + 2D `target_tokens` + `ServiceClient.create_custom_loss(...)`.

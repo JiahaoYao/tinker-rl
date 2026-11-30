@@ -1,0 +1,204 @@
+[
+  {
+    "label": "baseline_fp16",
+    "vram_experts": 0,
+    "free_vram_mib": 200,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {},
+    "dspark": {
+      "code": 16.49,
+      "code_pf_ms": 116.2,
+      "chat": 9.01,
+      "chat_pf_ms": 1557.5
+    },
+    "wall_s": 44.6
+  },
+  {
+    "label": "k8v8_res1350",
+    "vram_experts": 0,
+    "free_vram_mib": 264,
+    "args": [
+      "--kv",
+      "k8v8",
+      "--vram-experts-gb",
+      "4.60",
+      "--vram-reserve-mib",
+      "1350"
+    ],
+    "env": {},
+    "dspark": {
+      "code": 16.29,
+      "code_pf_ms": 98.2,
+      "chat": 8.92,
+      "chat_pf_ms": 1547.3
+    },
+    "wall_s": 44.5
+  },
+  {
+    "label": "k8v8_c256_res1150",
+    "vram_experts": 0,
+    "free_vram_mib": 264,
+    "args": [
+      "--kv",
+      "k8v8",
+      "--chunk",
+      "256",
+      "--vram-experts-gb",
+      "4.80",
+      "--vram-reserve-mib",
+      "1150"
+    ],
+    "env": {},
+    "dspark": {
+      "code": 15.91,
+      "code_pf_ms": 106.5,
+      "chat": 9.15,
+      "chat_pf_ms": 1557.3
+    },
+    "wall_s": 45.1
+  },
+  {
+    "label": "k8v8_res1250",
+    "vram_experts": 0,
+    "free_vram_mib": 264,
+    "args": [
+      "--kv",
+      "k8v8",
+      "--vram-experts-gb",
+      "4.70",
+      "--vram-reserve-mib",
+      "1250"
+    ],
+    "env": {},
+    "dspark": {
+      "code": 15.36,
+      "code_pf_ms": 96.8,
+      "chat": 9.48,
+      "chat_pf_ms": 1548.9
+    },
+    "wall_s": 43.8
+  },
+  {
+    "label": "pcie_0.50",
+    "vram_experts": 0,
+    "free_vram_mib": 200,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_DEC_PCIE_SHARE": "0.50"
+    },
+    "dspark": {
+      "code": 13.63,
+      "code_pf_ms": 119.6,
+      "chat": 8.81,
+      "chat_pf_ms": 1579.9
+    },
+    "wall_s": 46.9
+  },
+  {
+    "label": "pcie_1.00",
+    "vram_experts": 1469,
+    "free_vram_mib": 236,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_DEC_PCIE_SHARE": "1.00"
+    },
+    "dspark": {
+      "code": 27.89,
+      "code_pf_ms": 49.1,
+      "chat": 18.76,
+      "chat_pf_ms": 671.1
+    },
+    "wall_s": 22.3
+  },
+  {
+    "label": "exact_1_gpu_dma",
+    "vram_experts": 1469,
+    "free_vram_mib": 236,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_EXACT": "1"
+    },
+    "dspark": {
+      "code": 27.22,
+      "code_pf_ms": 62.3,
+      "chat": 17.09,
+      "chat_pf_ms": 685.1
+    },
+    "wall_s": 21.8
+  },
+  {
+    "label": "tier_rows_2",
+    "vram_experts": 1469,
+    "free_vram_mib": 236,
+    "args": [
+      "--vram-experts-gb",
+      "4.20"
+    ],
+    "env": {
+      "STRATA_INK_TIER_ROWS": "2"
+    },
+    "dspark": {
+      "code": 31.21,
+      "code_pf_ms": 48.8,
+      "chat": 18.77,
+      "chat_pf_ms": 667.0
+    },
+    "wall_s": 20.9
+  },
+  {
+    "label": "threads_6",
+    "vram_experts": 1469,
+    "free_vram_mib": 236,
+    "args": [
+      "--vram-experts-gb",
+      "4.20",
+      "--cpu-threads",
+      "6"
+    ],
+    "env": {},
+    "dspark": {
+      "code": 31.89,
+      "code_pf_ms": 50.7,
+      "chat": 21.05,
+      "chat_pf_ms": 667.1
+    },
+    "wall_s": 23.0
+  },
+  {
+    "label": "combo_k8v8_r1250_t2",
+    "vram_experts": 1457,
+    "free_vram_mib": 468,
+    "args": [
+      "--kv",
+      "k8v8",
+      "--vram-experts-gb",
+      "4.70",
+      "--vram-reserve-mib",
+      "1250",
+      "--cpu-threads",
+      "6"
+    ],
+    "env": {
+      "STRATA_INK_TIER_ROWS": "2"
+    },
+    "dspark": {
+      "code": 31.78,
+      "code_pf_ms": 49.5,
+      "chat": 18.45,
+      "chat_pf_ms": 675.1
+    },
+    "wall_s": 21.0
+  }
+]

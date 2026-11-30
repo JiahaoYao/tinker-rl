@@ -444,8 +444,9 @@ def quantize_gguf(
     threads: int = 8,
     preserve_dense_q8: bool = True,
     max_buffer_mib: int = 2048,
+    loop_core_aware: bool = False,
 ) -> Path:
-    """Quantize a BF16/F16 GGUF into a Strata-friendly dynamic quant (IQ3_XXS / IQ4_XS / etc.)."""
+    """Quantize a BF16/F16 GGUF into a Strata-friendly dynamic quant (IQ3_XXS / IQ4_XS / loop-core dynamic)."""
     bin_path = llama_cpp_dir / "build" / "bin" / "llama-quantize"
     cmd = [str(bin_path), "--max-buffer-size", str(max_buffer_mib)]
     if imatrix_path is not None and imatrix_path.is_file():
@@ -457,6 +458,17 @@ def quantize_gguf(
             "--token-embedding-type", "Q8_0",
             "--output-tensor-type", "Q8_0",
             "--tensor-type", "attn_.*=Q8_0",
+        ]
+    if loop_core_aware:
+        # Inkling-2-Mini visits loop-core layers 6..17 THREE times per token (75% of MoE compute)
+        # and outer layers 0..5 & 18..23 only ONCE per token (25% of compute).
+        # Keep loop-core experts high-precision (IQ3_XXS gate/up + IQ4_NL down) while compressing
+        # 1x-visited outer experts to IQ2_S / IQ2_XXS (~9.8 GB total -> fits more loop-core experts in 8GB VRAM!).
+        cmd += [
+            "--tensor-type", "blk\\.(6|7|8|9|10|11|12|13|14|15|16|17)\\.ffn_gate_up_exps=IQ3_XXS",
+            "--tensor-type", "blk\\.(6|7|8|9|10|11|12|13|14|15|16|17)\\.ffn_down_exps=IQ4_NL",
+            "--tensor-type", "blk\\.(0|1|2|3|4|5|18|19|20|21|22|23)\\.ffn_gate_up_exps=IQ2_XXS",
+            "--tensor-type", "blk\\.(0|1|2|3|4|5|18|19|20|21|22|23)\\.ffn_down_exps=IQ2_S",
         ]
     cmd += [str(src_gguf), str(dst_gguf), quant_type, str(threads)]
     LOGGER.info("Running llama-quantize: %s", " ".join(cmd))
@@ -518,16 +530,29 @@ def main() -> None:
 
     outputs: list[Path] = []
     for qt in args.quants:
-        dst = args.out_dir / f"{args.name}-{qt}.gguf"
-        quantize_gguf(
-            src_gguf=inter_path,
-            dst_gguf=dst,
-            quant_type=qt,
-            imatrix_path=imatrix_path,
-            llama_cpp_dir=args.llama_cpp_dir,
-            threads=args.threads,
-            preserve_dense_q8=True,
-        )
+        if qt == "LOOP_CORE_UD":
+            dst = args.out_dir / f"{args.name}-LoopCore-UD.gguf"
+            quantize_gguf(
+                src_gguf=inter_path,
+                dst_gguf=dst,
+                quant_type="IQ3_XXS",
+                imatrix_path=imatrix_path,
+                llama_cpp_dir=args.llama_cpp_dir,
+                threads=args.threads,
+                preserve_dense_q8=True,
+                loop_core_aware=True,
+            )
+        else:
+            dst = args.out_dir / f"{args.name}-{qt}.gguf"
+            quantize_gguf(
+                src_gguf=inter_path,
+                dst_gguf=dst,
+                quant_type=qt,
+                imatrix_path=imatrix_path,
+                llama_cpp_dir=args.llama_cpp_dir,
+                threads=args.threads,
+                preserve_dense_q8=True,
+            )
         outputs.append(dst)
 
     if not args.keep_intermediate and outputs:

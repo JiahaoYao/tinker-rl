@@ -37,3 +37,4 @@ results/eval_*_aime26.json
 results/eval_*_minerva.json
 results/eval_*_olympiad_bench.json
 results/runs/*/eval_step*.json
+results/phase4_champion_maj4/

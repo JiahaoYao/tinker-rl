@@ -17,10 +17,11 @@ from coding_env import CodingSingleTurnEnv, NativeToolCodingEnv, load_code_tasks
 from curriculum import load_math_tasks
 from env import MathSingleTurnEnv
 from ifeval_env import IFEvalEnv, load_ifeval_tasks
+from real_swe_env import RealRepoSWEEnv, load_real_swe_tasks
 from sandbox import PythonSandbox
 from swe_env import MultiFileSWEEnv, load_swe_tasks
 
-CANONICAL_DOMAINS = ("math", "code_single", "code_agentic", "swe_agent", "ifeval")
+CANONICAL_DOMAINS = ("math", "code_single", "code_agentic", "swe_agent", "real_swe", "ifeval")
 
 _DOMAIN_ALIASES = {
     "math": "math",
@@ -31,6 +32,8 @@ _DOMAIN_ALIASES = {
     "agentic_coding": "code_agentic",
     "swe_agent": "swe_agent",
     "swe": "swe_agent",
+    "real_swe": "real_swe",
+    "real_repo_swe": "real_swe",
     "ifeval": "ifeval",
 }
 
@@ -76,9 +79,11 @@ class UnifiedMultiDomainEnv:
         code_single_env: CodingSingleTurnEnv | None = None,
         code_agentic_env: NativeToolCodingEnv | None = None,
         swe_env: MultiFileSWEEnv | None = None,
+        real_swe_env: RealRepoSWEEnv | None = None,
         ifeval_env: IFEvalEnv | None = None,
-        code_agentic_max_turns: int = 5,
+        code_agentic_max_turns: int = 6,
         swe_max_turns: int = 8,
+        real_swe_max_turns: int = 14,
         sandbox_timeout_s: float = 10.0,
         sandbox_max_memory_mb: int = 2048,
         max_concurrent: int = 12,
@@ -100,6 +105,11 @@ class UnifiedMultiDomainEnv:
             "swe_agent": swe_env
             or MultiFileSWEEnv(
                 max_turns=swe_max_turns,
+                max_concurrent=max_concurrent,
+            ),
+            "real_swe": real_swe_env
+            or RealRepoSWEEnv(
+                max_turns=real_swe_max_turns,
                 max_concurrent=max_concurrent,
             ),
             "ifeval": ifeval_env or IFEvalEnv(),
@@ -202,9 +212,10 @@ def load_unified_tasks(
     code_single_datasets: list[str] | None = None,
     code_agentic_datasets: list[str] | None = None,
     swe_path: Path | None = None,
+    real_swe_path: Path | None = None,
     ifeval_path: Path | None = None,
 ) -> list[dict[str, Any]]:
-    """Load and tag tasks across all 5 unified domains into one flat task list."""
+    """Load and tag tasks across all unified domains into one flat task list."""
     tasks: list[dict[str, Any]] = []
 
     if math_dir and math_datasets:
@@ -222,6 +233,10 @@ def load_unified_tasks(
     if swe_path and swe_path.exists():
         for t in load_swe_tasks(swe_path):
             tasks.append({**t, "domain": "swe_agent"})
+
+    if real_swe_path and real_swe_path.exists():
+        for t in load_real_swe_tasks(real_swe_path):
+            tasks.append({**t, "domain": "real_swe"})
 
     if ifeval_path and ifeval_path.exists():
         for t in load_ifeval_tasks(ifeval_path):
